@@ -12,6 +12,9 @@
 #   script   vendor install script, used when no package manager has it
 #   after    steps needed before the tool is fully ready
 #   mcp      how to connect it as an MCP server
+#   settings my preferences in the tool's own config file, keyed by that file's path.
+#            Merge them in by hand: change only these keys, keep everything else,
+#            and follow the file's current format if the tool has changed it.
 
 # ---------- base ----------
 
@@ -56,6 +59,13 @@ mac = "cask codex"
 windows = "OpenAI.Codex"
 script = "pnpm add -g @openai/codex"
 
+[codex.settings]
+"~/.codex/config.toml" = '''
+[memories]
+generate_memories = false
+use_memories = false
+'''
+
 [claude-code]
 for = ["agents"]
 mac = "cask claude-code@latest"
@@ -71,7 +81,16 @@ after = """
 Connect the OpenCode Go subscription with `opencode auth login`. T3 showing OpenCode as signed in only means the free Zen models work. \
 Set OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1 (Fish config and .zshrc on macOS, a user environment variable on Windows) \
 so OpenCode doesn't also load Claude Code's own skills from ~/.claude/skills, which rely on Claude-only tools. \
-OpenCode 2.5.1 honors it on macOS but ignores it on Windows; recheck after OpenCode updates."""
+OpenCode 2.5.1 honors it on macOS but ignores it on Windows; recheck after OpenCode updates. \
+The "random" web search provider rotates between five free search services; ask the user for each service's API key."""
+
+[opencode.settings]
+"~/.config/opencode/opencode.jsonc" = '''
+"share": "disabled",
+"update": "notify",
+"compaction": { "buffer": "20%" },
+"websearch": { "provider": "random" }
+'''
 
 [antigravity-cli]
 for = ["agents"]

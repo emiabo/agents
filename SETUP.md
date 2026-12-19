@@ -12,6 +12,6 @@ Instructions for an agent setting up a new or reset machine. Work through them i
    - Is this a daily machine or one used occasionally?
    Offer to save the answers as `machines/<hostname>.md` in the user's words.
 
-5. **Install.** Install only the `tools.toml` entries those answers need, plus `base`. Use the OS package manager, and use `script` only when no package manager has the tool. Do each entry's `after` and `mcp` steps. Leave sign-ins to the user: name each one that's still needed.
+5. **Install.** Install only the `tools.toml` entries those answers need, plus `base`. Use the OS package manager, and use `script` only when no package manager has the tool. Do each entry's `after` and `mcp` steps, and merge its `settings` into the files they name. Leave sign-ins to the user: name each one that's still needed.
 
 6. **Record.** If the machine needs rules that only apply there, add them to `AGENTS.md` under a `## <OS> - <hostname> - <short description>` section. Commit and push.

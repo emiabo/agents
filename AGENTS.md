@@ -110,6 +110,7 @@ This section applies only when T3 Code's tools are available to you. Each bullet
 - `~/.agents` is a Git clone of the public repo `emiabo/agents`. It holds this file, my personal skills and the skill lock for every machine I use, and it pulls from GitHub on its own.
 - When you change anything in `~/.agents`, commit and push it right away with a short message. If the push is rejected, pull and push again. This is an exception to the Git rules above.
 - Put rules that only apply to one machine or one harness in a section of this file, not in a harness's own config. Head machine sections with the OS and the output of `hostname`, like the macOS one above.
+- When I ask you to change a harness or tool setting I'd want on every machine, also add it to that tool's `settings` in `~/.agents/tools.toml`.
 - After adding or removing a skill without `npx skills`, run `node ~/.agents/agents.mjs link` so every harness sees the change.
 - The repo is public: never commit secrets, auth state or private details.
 
