@@ -111,8 +111,7 @@ This section applies only when T3 Code's tools are available to you. Each bullet
 ## These instructions (`~/.agents`)
 - `~/.agents` is a Git clone of the public repo `emiabo/agents`. It holds this file, my personal skills and the skill lock for every machine I use, and it pulls from GitHub on its own.
 - When you change anything in `~/.agents`, commit and push it right away with a short message. If the push is rejected, pull and push again. This is an exception to the Git rules above.
-- Put rules that only apply to one machine or one harness in a section of this file, not in a harness's own config. Head machine sections with the OS and the output of `hostname`, like the macOS one above.
-- Note in this file any rules that only apply to one machine or one harness, and note any changes made to the harness configs in TOOLS.md.
+- Put behavior rules that only apply to one machine or one harness in a section of this file, not in a harness's own instruction file (e.g. CLAUDE.md). Head machine sections with the OS and the output of `hostname`, like the macOS one above.
 - When I ask you to change a harness or tool setting I'd want on every machine, also add it to that tool's **Settings** in `~/.agents/TOOLS.md`. Note my reasoning under **Why** when I give one.
 - After adding or removing a skill without `npx skills`, run `node ~/.agents/agents-mgmt.mjs link` so every harness sees the change.
 - Before committing a change to `SETUP.md`, `TOOLS.md`, `agents-mgmt.mjs` or how a harness finds the shared files, walk every flow in `USER-FLOWS.md` against it and update the flows it changes. Name the affected flows in the commit message.
