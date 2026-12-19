@@ -67,7 +67,10 @@ for = ["agents"]
 mac = "opencode"
 windows = "Anomaly.OpenCode"
 script = "curl -fsSL https://opencode.ai/install | bash"
-after = "Connect the OpenCode Go subscription with `opencode auth login`. T3 showing OpenCode as signed in only means the free Zen models work."
+after = """
+Connect the OpenCode Go subscription with `opencode auth login`. T3 showing OpenCode as signed in only means the free Zen models work. \
+Set OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1 (Fish config and .zshrc on macOS, a user environment variable on Windows) \
+so OpenCode doesn't also load Claude Code's own skills from ~/.claude/skills, which rely on Claude-only tools."""
 
 [antigravity-cli]
 for = ["agents"]
