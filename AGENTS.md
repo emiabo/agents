@@ -112,8 +112,7 @@ This section applies only when T3 Code's tools are available to you. Each bullet
   - macOS: "System & App Protection Override" (Accessibility) and "Screen Recording" must be granted to `CuaDriver.app`, or to Cua Spaces when the driver comes with it. Check with `cua-driver permissions status`, and ask me to approve missing grants in System Settings.
   - Linux: the driver needs a desktop session with X11 or XWayland and AT-SPI 2, which KDE Plasma provides.
   - Headless machines have no desktop to control. Say so instead of trying.
-- Cua's installers link a `cua-driver` skill into every harness's skill folder, including `~/.agents/skills`, which is this repo. Install with `--no-skills` where the installer accepts it, and never commit a Cua skill here, because it's linked to an install directory on a single machine. This section covers how to use it for every harness.
-
+- Cua's installers link a `cua-driver` skill into every harness's skill folder, including `~/.agents/skills`, which is this repo. Install with `--no-skills` where the installer accepts it, and never commit a Cua skill here, because the copy is tied to one installed driver version and bypasses the skill lock.
 ## macOS - Emilias-MacBook-Pro - M2
 - My terminal is Fish. Commands you give me to run must work in Fish. Scripts you write are still bash unless I ask for Fish.
 - Containers and Docker: use colima.
