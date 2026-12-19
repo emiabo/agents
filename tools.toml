@@ -88,7 +88,10 @@ after = """
 -NoAutoStart skips the installer's elevated logon task; start the driver when needed with `cua-driver serve`. \
 The installer adds a cua-driver skill to ~/.claude/skills. Leave it there and don't copy it into ~/.agents; \
 agents.mjs links the shared skills beside it."""
-mcp = "Run `cua-driver --help` to find its MCP server command, then register that command in T3's MCP servers (stdio transport) so every T3 provider can use it."
+mcp = """
+Register `cua-driver mcp` (stdio) in T3's MCP servers so every T3 provider can use it. Use the full path from `cua-driver manifest` \
+(Windows: %LOCALAPPDATA%\\Programs\\Cua\\cua-driver\\bin\\cua-driver.exe). It runs without `cua-driver serve`. \
+Don't use `cua-driver mcp-config`, which also installs another copy of its skill."""
 
 # ---------- dev ----------
 
