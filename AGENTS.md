@@ -22,7 +22,7 @@ Machine- and harness-specific rules are sections near the end; machine sections 
   - "why it matters" -> "why it is important"
   - "[inanimate thing] lives in [place]" -> use "is" or "belongs in"
   - Invented postpositive adjectival phrases: "the work, ready before you asked." "four examples, in order." "one thing, stated plainly."
-  - Adhere to the following rules from the /humanizer skill
+  - Adhere to the following rules from the `humanizer` skill
     - 2. One-line closers and dramatic fragments
     - 3. Sayings that sound deep
     - 4. Staged run-up before the point
@@ -97,9 +97,11 @@ This section applies only when T3 Code's tools are available to you. Each bullet
   - Choose `html_render` to explain or show something in the thread: how a system works, a flow or architecture diagram, a chart or comparison, or a small one-off calculator. Use it instead of ASCII diagrams in code blocks.
   - Choose a self-contained `.html` file in a scratch directory, and give me its path, for an interactive tool I might reuse, one that needs to save state, or one too big for a frame.
   - You may add an inline visual to a chat response without my asking when it explains the answer better than prose alone. The visual is optional: if preview or rendering fails, move on and give the text answer anyway; mention the failure in one line instead of spending the turn debugging it.
+- Environment (machine) management
+  - All subagents should be launched on the same machine as the parent thread, unless I specify otherwise and the target environment is connected through T3.
 
 ## Claude Code only
-- If I ask for ImageGen images (for example, to compare visual options) and the Codex plugin is available, use the codex-rescue subagent to drive its ImageGen tool. Request at most 3 images at a time; the Plus plan is rate-limited. Default to programmatically create or find images unless I specifically say "ImageGen".
+
 
 ## macOS - Emilias-MacBook-Pro - M2
 - My terminal is Fish. Commands you give me to run must work in Fish. Scripts you write are still bash unless I ask for Fish.
@@ -110,6 +112,7 @@ This section applies only when T3 Code's tools are available to you. Each bullet
 - `~/.agents` is a Git clone of the public repo `emiabo/agents`. It holds this file, my personal skills and the skill lock for every machine I use, and it pulls from GitHub on its own.
 - When you change anything in `~/.agents`, commit and push it right away with a short message. If the push is rejected, pull and push again. This is an exception to the Git rules above.
 - Put rules that only apply to one machine or one harness in a section of this file, not in a harness's own config. Head machine sections with the OS and the output of `hostname`, like the macOS one above.
+- Note in this file any rules that only apply to one machine or one harness, and note any changes made to the harness configs in TOOLS.md.
 - When I ask you to change a harness or tool setting I'd want on every machine, also add it to that tool's **Settings** in `~/.agents/TOOLS.md`. Note my reasoning under **Why** when I give one.
 - After adding or removing a skill without `npx skills`, run `node ~/.agents/agents-mgmt.mjs link` so every harness sees the change.
 - Before committing a change to `SETUP.md`, `TOOLS.md`, `agents-mgmt.mjs` or how a harness finds the shared files, walk every flow in `USER-FLOWS.md` against it and update the flows it changes. Name the affected flows in the commit message.

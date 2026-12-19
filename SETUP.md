@@ -11,7 +11,7 @@ When a step needs an admin or sudo password, ask for it through T3's secret prom
 1. **Git and Node.** Install them if missing, as `TOOLS.md` describes.
    - macOS: install Homebrew from https://brew.sh first. Its installer also installs the Xcode Command Line Tools, which include Git, and it needs the admin password. Don't run plain `git` before that: it opens an install dialog that a headless Mac can't show.
    - Windows: use WinGet, then start a new shell so `git` and `node` are on the PATH.
-   - Linux: use `dnf` or `apt`.
+   - Linux: use `dnf`, `apt`, or the distro's equivalent package manager.
 
 2. **Clone.** If `~/.agents` isn't already a clone of `https://github.com/emiabo/agents`, clone it there over HTTPS, so scheduled pulls never need credentials. Move aside any existing `~/.agents` first, and tell the user where it went.
 

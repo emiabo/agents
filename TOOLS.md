@@ -8,7 +8,7 @@ Each tool's lines, all optional:
 - **macOS / Windows / Linux:** how to install it there. A bare name is a Homebrew formula, WinGet ID, or dnf/apt package. A line marked "script" is a vendor installer, used only when no package manager has the tool. No line for an OS means it hasn't been worked out there yet, so ask instead of guessing.
 - **After:** steps needed before the tool is fully ready.
 - **MCP:** how to connect it as an MCP server.
-- **Settings:** my preferences in the tool's own config file. Merge them in by hand: change only these keys, keep everything else, and follow the file's current format if the tool has changed it.
+- **Settings:** my preferences in the tool's own config file. Merge them in by hand: change only these keys, keep everything else, and adhere to the config's current format if the tool has changed it.
 - **Why:** my reasoning, so a later change doesn't undo it by accident.
 
 Versions aren't recorded, because everything here updates itself or through its package manager. Add a pinned version with a reason only when one is required.
