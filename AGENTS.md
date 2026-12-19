@@ -100,9 +100,6 @@ This section applies only when T3 Code's tools are available to you. Each bullet
 - Environment (machine) management
   - All subagents should be launched on the same machine as the parent thread, unless I specify otherwise and the target environment is connected through T3.
 
-## Claude Code only
-
-
 ## macOS - Emilias-MacBook-Pro - M2
 - My terminal is Fish. Commands you give me to run must work in Fish. Scripts you write are still bash unless I ask for Fish.
 - Containers and Docker: use colima.
