@@ -102,16 +102,17 @@ This section applies only when T3 Code's tools are available to you. Each bullet
 
 ## Computer use
 - Computer use means seeing and controlling desktop apps through screenshots, clicks and typing. Use it when I ask for it, or when a task needs a desktop app and nothing more direct works. Try a CLI, an API or a config file first, and use T3's browser preview tools for web pages.
-- Use the Cua Driver MCP server (`cua-driver`) registered in T3, which every T3 provider shares. Read its `get_guide` output before your first action in a session.
+- If you are running in ChatGPT or Claude Desktop, use those apps' native computer use tools when available.
+- Otherwise, use the Cua Driver MCP server (`cua-driver`) registered in T3, which every T3 provider shares. Read its `get_guide` output before your first action in a session.
 - If the `cua-driver` tools aren't available, run `cua-driver status`. When it isn't installed or registered, tell me and point to the cua-driver entry in `TOOLS.md`. Don't install it, or another computer-use tool, unless I ask.
 - Check the window state again after every action that changes something, and stop to tell me when an unexpected dialog appears.
 - Ask before anything outward-facing or hard to undo, such as sending, buying, deleting or changing system settings. Never type a password; hand sign-ins to me.
 - Platforms:
   - Windows: the driver is installed without its logon task. `cua-driver mcp` works without `cua-driver serve`; start `serve` only when a tool reports the driver isn't running.
-  - macOS: Accessibility and Screen Recording must be granted to `CuaDriver.app`, or to Cua Spaces when the driver comes with it. Check with `cua-driver permissions status`, and ask me to approve missing grants in System Settings.
+  - macOS: "System & App Protection Override" (Accessibility) and "Screen Recording" must be granted to `CuaDriver.app`, or to Cua Spaces when the driver comes with it. Check with `cua-driver permissions status`, and ask me to approve missing grants in System Settings.
   - Linux: the driver needs a desktop session with X11 or XWayland and AT-SPI 2, which KDE Plasma provides.
   - Headless machines have no desktop to control. Say so instead of trying.
-- Cua's installers link a `cua-driver` skill into every harness's skill folder, including `~/.agents/skills`, which is this repo. Install with `--no-skills` where the installer accepts it, and never commit a Cua skill here. This section covers how to use it for every harness.
+- Cua's installers link a `cua-driver` skill into every harness's skill folder, including `~/.agents/skills`, which is this repo. Install with `--no-skills` where the installer accepts it, and never commit a Cua skill here, because it's linked to an install directory on a single machine. This section covers how to use it for every harness.
 
 ## macOS - Emilias-MacBook-Pro - M2
 - My terminal is Fish. Commands you give me to run must work in Fish. Scripts you write are still bash unless I ask for Fish.
