@@ -1,0 +1,9 @@
+# Keep LF line endings on Windows checkouts so files don't show as changed and skill scripts still run.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.zip binary

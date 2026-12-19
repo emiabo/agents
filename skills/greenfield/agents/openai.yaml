@@ -1,0 +1,6 @@
+interface:
+  display_name: "Greenfield"
+  short_description: "Shape a product from idea through review"
+  default_prompt: "Use $greenfield to take this product through ideate, brief, create, and review."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Fun Brainstorming"
+  short_description: "Quickly compare a few possible directions"
+  default_prompt: "Use $fun-brainstorming for a quick one-to-two-turn brainstorm."
+policy:
+  allow_implicit_invocation: false

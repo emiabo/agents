@@ -1,0 +1,8 @@
+.DS_Store
+Thumbs.db
+# Claude Code's own synced skills; they belong in ~/.claude/skills, not here.
+skills/synced/
+# Written by agents.mjs on each machine.
+backups/
+SYNC-FAILED.md
+sync.log

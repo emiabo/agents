@@ -1,0 +1,5 @@
+interface:
+  display_name: "Flavors"
+  short_description: "Same task, several independent models, side-by-side results"
+policy:
+  allow_implicit_invocation: false
