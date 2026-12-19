@@ -8,7 +8,7 @@ The global instructions and personal skills I give every coding agent (Codex, Cl
 | `skills/` | Personal skills, mostly installed and updated with `npx skills`. |
 | `.skill-lock.json` | `npx skills`'s record of where each skill came from. |
 | `agents.mjs` | Links each harness to the files above and keeps the clone in sync. |
-| `tools.yaml` | CLI tools and apps my machines may need, with how to install them on each OS. |
+| `tools.toml` | CLI tools and apps my machines may need, with how to install them on each OS. |
 | `SETUP.md` | What an agent does to set up a new machine. |
 
 ## Setting up a machine

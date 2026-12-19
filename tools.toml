@@ -1,0 +1,130 @@
+# Tools my machines may need that don't come with the OS.
+# An agent reads this while setting up a machine (see SETUP.md) and installs only what that machine is for.
+#
+# Versions aren't recorded: everything here updates itself or through its package manager.
+# Add `pin` with a reason only when a specific version is required.
+#
+# Keys:
+#   for      use cases that need it; "base" is needed by every machine
+#   mac      Homebrew formula, or "cask <name>" for `brew install --cask`
+#   windows  WinGet ID (`winget install --exact --id <id>`)
+#   linux    apt / dnf package
+#   script   vendor install script, used when no package manager has it
+#   after    steps needed before the tool is fully ready
+#   mcp      how to connect it as an MCP server
+
+# ---------- base ----------
+
+[git]
+for = ["base"]
+mac = "preinstalled with the Xcode Command Line Tools (`xcode-select --install`)"
+windows = "Git.Git"
+linux = "git"
+after = "Git for Windows includes Git Credential Manager, which handles GitHub sign-in for pushes."
+
+[node]
+for = ["base"]
+why = "Runs agents.mjs and `npx skills`."
+mac = "node"
+windows = "OpenJS.NodeJS.LTS"
+linux = "nodejs"
+
+[gh]
+for = ["base"]
+why = "GitHub CLI, for pushing ~/.agents and for PR work."
+mac = "gh"
+windows = "GitHub.cli"
+linux = "gh"
+after = "Run `gh auth login`, then `gh auth setup-git` so plain `git push` uses it."
+
+# ---------- agents ----------
+
+[t3-code-nightly]
+for = ["agents"]
+mac = "cask t3-code@nightly"
+windows = """
+Not in WinGet. Download the newest `T3-Code-*-nightly.*-<arch>.exe` from \
+https://github.com/pingdotgg/t3code/releases and check it against the release's sha256 digest."""
+after = """
+Set T3CODE_TELEMETRY_ENABLED=false and T3CODE_OTEL_SDK_DISABLED=true \
+(Fish config and .zshrc on macOS, user environment variables on Windows). \
+T3 can install and sign in to the provider CLIs below by itself; prefer that."""
+
+[codex]
+for = ["agents"]
+mac = "cask codex"
+windows = "OpenAI.Codex"
+script = "pnpm add -g @openai/codex"
+
+[claude-code]
+for = ["agents"]
+mac = "cask claude-code@latest"
+windows = "Anthropic.ClaudeCode"
+script = "macOS/Linux: curl -fsSL https://claude.ai/install.sh | bash; Windows: irm https://claude.ai/install.ps1 | iex"
+
+[opencode]
+for = ["agents"]
+mac = "opencode"
+windows = "Anomaly.OpenCode"
+script = "curl -fsSL https://opencode.ai/install | bash"
+after = "Connect the OpenCode Go subscription with `opencode auth login`. T3 showing OpenCode as signed in only means the free Zen models work."
+
+[antigravity-cli]
+for = ["agents"]
+mac = "cask antigravity-cli"
+script = "Windows: irm https://antigravity.google/cli/install.ps1 | iex"
+after = "Update with `agy update`. Run `node ~/.agents/agents.mjs link` after T3 first starts Antigravity, so T3's own Antigravity folder gets the instructions too."
+
+# ---------- desktop automation ----------
+
+[cua-driver]
+for = ["desktop-automation"]
+why = "Lets agents see and control desktop apps (games, launchers, settings UIs)."
+script = "Windows: download https://cua.ai/driver/install.ps1 and run it with -NoAutoStart"
+after = """
+-NoAutoStart skips the installer's elevated logon task; start the driver when needed with `cua-driver serve`. \
+The installer adds a cua-driver skill to ~/.claude/skills. Leave it there and don't copy it into ~/.agents; \
+agents.mjs links the shared skills beside it."""
+mcp = "Run `cua-driver --help` to find its MCP server command, then register that command in T3's MCP servers (stdio transport) so every T3 provider can use it."
+
+# ---------- dev ----------
+
+[pnpm]
+for = ["dev"]
+mac = "pnpm"
+windows = "pnpm.pnpm"
+
+[uv]
+for = ["dev"]
+why = "Python projects and Python itself (`uv python install`)."
+mac = "uv"
+windows = "astral-sh.uv"
+script = "curl -LsSf https://astral.sh/uv/install.sh | sh"
+
+[powershell]
+for = ["dev"]
+mac = "powershell"
+windows = "Microsoft.PowerShell"
+after = "On Windows, run everything in PowerShell 7 (`pwsh`), not the built-in Windows PowerShell 5.1."
+
+[zed]
+for = ["dev"]
+mac = "cask zed"
+windows = "ZedIndustries.Zed"
+after = "On Windows, use Cascadia Code / Cascadia Mono and Segoe UI in place of the macOS font families."
+
+[rust]
+for = ["rust"]
+mac = "rustup"
+windows = "Rustlang.Rustup"
+after = "Run `rustup default stable`. Windows also needs the Visual Studio C++ Build Tools (Microsoft.VisualStudio.2022.BuildTools)."
+
+[colima]
+for = ["containers"]
+mac = "colima docker"
+after = "Start with `colima start`. Not set up on Windows."
+
+[fish]
+for = ["shell"]
+mac = "fish starship"
+after = "macOS only. Windows uses PowerShell 7."

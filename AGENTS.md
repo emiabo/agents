@@ -1,7 +1,7 @@
 <!--
 Global instructions for every coding agent on every machine.
 agents.mjs links each harness's instruction file to this one (Claude Code gets an @import).
-Machine- and harness-specific rules are sections near the end.
+Machine- and harness-specific rules are sections near the end; machine sections are headed by OS and hostname.
 -->
 
 ## Responding
@@ -45,6 +45,7 @@ Machine- and harness-specific rules are sections near the end.
 - For a loosely specified task, don't assume Python. Briefly weigh shell, JS/TS, Go, Rust, or other languages based on where it runs, available libraries, distribution, project lifetime, performance needs, and who maintains it. Prefer the simplest fit, keep an existing project's stack, and don't introduce a compiled language without a concrete benefit.
 - JavaScript packages: pnpm, not npm. 
 - Python projects that need packages or virtual environments: uv, if installed.
+- Config and data files I may read or edit by hand: TOML over YAML, when the format is your choice.
 - New web projects: plain HTML, CSS, and JavaScript when sufficient. Justify any build step; if one is needed, use Astro for content sites and SvelteKit for interactive apps.
 - Use Svelte, not React, unless I ask for React, the project already uses it, or an external platform makes it materially more appropriate. Explain that constraint before adopting React.
 - Rust: write simple code for a beginner-to-intermediate maintainer. Prefer owned data, plain structs, `Result` errors, and small modules. Avoid advanced lifetimes, macros, custom traits, async, unsafe, and clever generics unless necessary.
@@ -100,7 +101,7 @@ This section applies only when T3 Code's tools are available to you. Each bullet
 ## Claude Code only
 - If I ask for ImageGen images (for example, to compare visual options) and the Codex plugin is available, use the codex-rescue subagent to drive its ImageGen tool. Request at most 3 images at a time; the Plus plan is rate-limited. Default to programmatically create or find images unless I specifically say "ImageGen".
 
-## On macOS (M2 MacBook Pro)
+## macOS - Emilias-MacBook-Pro - M2
 - My terminal is Fish. Commands you give me to run must work in Fish. Scripts you write are still bash unless I ask for Fish.
 - Containers and Docker: use colima.
 - Rust comes from rustup, installed via Homebrew. Update toolchains with `rustup update` and rustup itself with `brew upgrade rustup`.
@@ -108,7 +109,7 @@ This section applies only when T3 Code's tools are available to you. Each bullet
 ## These instructions (`~/.agents`)
 - `~/.agents` is a Git clone of the public repo `emiabo/agents`. It holds this file, my personal skills and the skill lock for every machine I use, and it pulls from GitHub on its own.
 - When you change anything in `~/.agents`, commit and push it right away with a short message. If the push is rejected, pull and push again. This is an exception to the Git rules above.
-- Put rules that only apply to one machine or one harness in a section of this file, not in a harness's own config.
+- Put rules that only apply to one machine or one harness in a section of this file, not in a harness's own config. Head machine sections with the OS and the output of `hostname`, like the macOS one above.
 - After adding or removing a skill without `npx skills`, run `node ~/.agents/agents.mjs link` so every harness sees the change.
 - The repo is public: never commit secrets, auth state or private details.
 

@@ -1,6 +1,6 @@
 Instructions for an agent setting up a new or reset machine. Work through them in order and verify the current state before changing anything.
 
-1. **Clone.** If `~/.agents` isn't already a clone of `https://github.com/emiabo/agents`, install Git and Node (see `tools.yaml`) and clone it there. Move aside any existing `~/.agents` first, and tell the user where it went. Clone over HTTPS so scheduled pulls never need credentials.
+1. **Clone.** If `~/.agents` isn't already a clone of `https://github.com/emiabo/agents`, install Git and Node (see `tools.toml`) and clone it there. Move aside any existing `~/.agents` first, and tell the user where it went. Clone over HTTPS so scheduled pulls never need credentials.
 
 2. **Link.** Run `node ~/.agents/agents.mjs link`, then `node ~/.agents/agents.mjs schedule`. Report any line that starts with `problem:`. On Windows, file links need Developer Mode; without it the script falls back to hard links, which also work.
 
@@ -12,6 +12,6 @@ Instructions for an agent setting up a new or reset machine. Work through them i
    - Is this a daily machine or one used occasionally?
    Offer to save the answers as `machines/<hostname>.md` in the user's words.
 
-5. **Install.** Install only the `tools.yaml` entries those answers need, plus `base`. Use the OS package manager, and use `script:` only when no package manager has the tool. Do each entry's `after:` steps. Leave sign-ins to the user: name each one that's still needed.
+5. **Install.** Install only the `tools.toml` entries those answers need, plus `base`. Use the OS package manager, and use `script` only when no package manager has the tool. Do each entry's `after` and `mcp` steps. Leave sign-ins to the user: name each one that's still needed.
 
-6. **Record.** If the machine needs rules that only apply there, add them to `AGENTS.md` under an `## On <OS> (<machine>)` section. Commit and push.
+6. **Record.** If the machine needs rules that only apply there, add them to `AGENTS.md` under a `## <OS> - <hostname> - <short description>` section. Commit and push.
