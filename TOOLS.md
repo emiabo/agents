@@ -53,10 +53,16 @@ Tags in use: `base`, `agents`, `containers`, `desktop-automation`, `dev`, `rust`
 ## cua-driver
 
 - **Tags:** desktop-automation
+- **macOS:** script: `/bin/bash -c "$(curl -fsSL https://cua.ai/driver/install.sh)"`, or Cua Spaces (macOS 26 and later), which bundles the driver: `curl -fsSL https://cua.ai/install.sh | sh`
 - **Windows:** script: download https://cua.ai/driver/install.ps1 and run it with `-NoAutoStart`
-- **After:** `-NoAutoStart` skips the installer's elevated logon task; start the driver when needed with `cua-driver serve`. The installer adds a cua-driver skill to `~/.claude/skills`. Leave it there and don't copy it into `~/.agents`; agents-mgmt.mjs links the shared skills beside it.
-- **MCP:** Register `cua-driver mcp` (stdio) in T3's MCP servers so every T3 provider can use it. Use the full path from `cua-driver manifest` (Windows: `%LOCALAPPDATA%\Programs\Cua\cua-driver\bin\cua-driver.exe`). It runs without `cua-driver serve`. Don't use `cua-driver mcp-config`, which also installs another copy of its skill.
-- **Why:** Lets agents see and control desktop apps such as games, launchers and settings UIs. It needs a graphical session, so skip it on headless servers.
+- **Linux:** script: the same `install.sh` as macOS. Ubuntu also needs `libxi6` and `at-spi2-core`.
+- **After:**
+  - Skip Cua's skills (`--no-skills` where the installer accepts it), and check with `cua-driver skills status`. Its installers link a skill into `~/.agents/skills`, which would put it in this repo; the Computer use section of `AGENTS.md` covers usage instead. A cua-driver skill already in `~/.claude/skills` can stay.
+  - macOS: run `cua-driver permissions grant`, and have the user approve Accessibility and Screen Recording for `CuaDriver.app` (or Cua Spaces) in System Settings.
+  - Windows: `-NoAutoStart` skips the installer's elevated logon task. Start the driver with `cua-driver serve` only if a tool reports it isn't running.
+  - Linux: start it with `cua-driver serve` in a terminal inside the desktop session.
+- **MCP:** Register `cua-driver mcp` (stdio) in T3's MCP servers so every T3 provider can use it. Use the full path from `cua-driver manifest` (Windows: `%LOCALAPPDATA%\Programs\Cua\cua-driver\bin\cua-driver.exe`). Don't use `cua-driver mcp-config`, which also installs another copy of its skill.
+- **Why:** Lets agents see and control desktop apps such as games, launchers and settings UIs. It needs a graphical session, so skip it on headless servers. On macOS, Cua Spaces makes the permission grants easier; keep the standalone driver on Windows until Spaces for Windows is stable.
 
 ## fish
 

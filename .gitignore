@@ -6,3 +6,5 @@ skills/synced/
 backups/
 SYNC-FAILED.md
 sync.log
+# Cua links its own skill here on install; usage is in AGENTS.md instead.
+skills/cua-driver/

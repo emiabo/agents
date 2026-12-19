@@ -32,7 +32,7 @@ Checkpoints that must hold at the end of every flow:
 - Step 1: the T3 Code desktop app (`t3-code@nightly` cask, or the `.dmg` from the releases page).
 - Step 5: the agent installs Homebrew first, which installs the Command Line Tools and Git and needs my admin password through T3's secret prompt. It must not run plain `git` before that, because that opens an install dialog. Node comes from Homebrew.
 - Step 8: `schedule` registers the launchd job `com.github.emiabo.agents-mgmt.pull` in my `gui` domain. It runs `/usr/bin/env node`, so a Homebrew Node upgrade doesn't break it.
-- Expected checklist items: `gh auth login`, OpenCode Go sign-in if OpenCode is used, Fish as the login shell if the `shell` tag was chosen.
+- Expected checklist items: `gh auth login`, OpenCode Go sign-in if OpenCode is used, Fish as the login shell if the `shell` tag was chosen, the Accessibility and Screen Recording grants for Cua if `desktop-automation` was chosen.
 
 ## macOS 27, headless (`t3 up`)
 
@@ -61,7 +61,7 @@ Checkpoints that must hold at the end of every flow:
 - Step 1: the T3 Code `.AppImage` from the releases page.
 - Step 5: `sudo dnf install git nodejs`, with the sudo password through T3's secret prompt.
 - Step 8: `schedule` installs the `agents-mgmt-pull` systemd user timer and turns on lingering, or reports a `problem:` with the `sudo loginctl enable-linger` command. Failure notifications use `notify-send`, which Plasma shows.
-- Expected checklist items: `gh auth login`.
+- Expected checklist items: `gh auth login`, starting `cua-driver serve` in the desktop session if `desktop-automation` was chosen.
 
 ## Fedora Server, headless (`t3 up`)
 
@@ -76,7 +76,7 @@ Checkpoints that must hold at the end of every flow:
 - Step 1: the T3 Code `.deb` from the releases page.
 - Step 5: `sudo apt install git nodejs npm`. `gh` comes from GitHub's apt repository, because Ubuntu's package is old.
 - Step 8: as on Fedora KDE.
-- Expected checklist items: `gh auth login`.
+- Expected checklist items: as on Fedora KDE.
 
 ## Ubuntu Server LTS, headless (`t3 up`)
 
