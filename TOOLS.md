@@ -61,7 +61,7 @@ Tags in use: `base`, `agents`, `containers`, `desktop-automation`, `dev`, `rust`
   - macOS: run `cua-driver permissions grant`, and have the user approve System & App Protection Override (Accessibility before 27.3) and Screen Recording for `CuaDriver.app` in System Settings.
   - Windows: `-NoAutoStart` skips the installer's elevated logon task. Start the driver with `cua-driver serve` only if a tool reports it isn't running.
   - Linux: start it with `cua-driver serve` in a terminal inside the desktop session.
-- **MCP:** Register `cua-driver mcp` (stdio) in T3's MCP servers so every T3 provider can use it. Use the full path from `cua-driver manifest` (Windows: `%LOCALAPPDATA%\Programs\Cua\cua-driver\bin\cua-driver.exe`). Don't use `cua-driver mcp-config`, which also installs another copy of its skill.
+- **MCP:** Register `cua-driver mcp` (stdio) in T3's MCP servers so every T3 provider can use it. Use the full path from `cua-driver manifest`, but plain `mcp` without the `--legacy-mcp` it suggests: plain `mcp` serves four combined tools (`apps`, `computer`, `browser`, `recording`) instead of about 60 separate ones (Windows: `%LOCALAPPDATA%\Programs\Cua\cua-driver\bin\cua-driver.exe`). Don't use `cua-driver mcp-config`, which also installs another copy of its skill.
 - **Why:** Lets agents see and control desktop apps such as games, launchers and settings UIs. It needs a graphical session, so skip it on headless servers.
 
 ## fish
