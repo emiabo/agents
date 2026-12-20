@@ -109,7 +109,7 @@ This section applies only when T3 Code's tools are available to you. Each bullet
 - Ask before anything outward-facing or hard to undo, such as sending, buying, deleting or changing system settings. Never type a password; hand sign-ins to me.
 - Platforms:
   - Windows: the driver is installed without its logon task. `cua-driver mcp` works without `cua-driver serve`; start `serve` only when a tool reports the driver isn't running.
-  - macOS: "System & App Protection Override" (Accessibility) and "Screen Recording" must be granted to `CuaDriver.app`, or to Cua Spaces when the driver comes with it. Check with `cua-driver permissions status`, and ask me to approve missing grants in System Settings.
+  - macOS: "System & App Protection Override" (Accessibility) and "Screen Recording" must be granted to `CuaDriver.app`. Check with `cua-driver permissions status`, and ask me to approve missing grants in System Settings.
   - Linux: the driver needs a desktop session with X11 or XWayland and AT-SPI 2, which KDE Plasma provides.
   - Headless machines have no desktop to control. Say so instead of trying.
 - Cua's installers link a `cua-driver` skill into every harness's skill folder, including `~/.agents/skills`, which is this repo. Install with `--no-skills` where the installer accepts it, and never commit a Cua skill here, because the copy is tied to one installed driver version and bypasses the skill lock.
