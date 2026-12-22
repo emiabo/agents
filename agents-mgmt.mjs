@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Points every agent harness on this machine at ~/.agents and keeps ~/.agents in step with GitHub.
+// Points every installed agent harness on this machine at ~/.agents and keeps ~/.agents synced with GitHub.
 //
-//   node ~/.agents/agents-mgmt.mjs link      create or repair links (the default)
-//   node ~/.agents/agents-mgmt.mjs check     report what `link` would change; exits 1 if anything
-//   node ~/.agents/agents-mgmt.mjs pull      pull from GitHub, relink, push any unpushed commits
-//   node ~/.agents/agents-mgmt.mjs schedule  run `pull` at login and every 12 hours
+//   node ~/.agents/agents-mgmt.mjs link             create or repair harness links (default)
+//   node ~/.agents/agents-mgmt.mjs dry-run          report what `link` would change; exits 1 if anything
+//   node ~/.agents/agents-mgmt.mjs unlink           remove harness links, restoring vanilla behavior
+//   node ~/.agents/agents-mgmt.mjs sync             pull from GitHub, relink, push any unpushed commits
+//   node ~/.agents/agents-mgmt.mjs schedule [hours] run `sync` at login and every N hours (default 12)
+//   node ~/.agents/agents-mgmt.mjs unschedule       remove the scheduled sync job
 //
-// Harnesses that aren't installed are skipped: a link is only made when its folder already exists.
-// Files this replaces are copied to ~/.agents/backups first.
+// A harness is linked if its config folder already exists, or if its CLI is found on PATH (in which case
+// the config folder is created). Files this replaces are copied to ~/.agents/backups first.
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -22,54 +24,86 @@ const sharedSkills = path.join(repo, 'skills');
 const failureNote = path.join(repo, 'SYNC-FAILED.md');
 const isWindows = process.platform === 'win32';
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+const commandCache = new Map();
 
-// Files that should be the shared AGENTS.md. Codex and OpenCode read ~/.agents/skills on their own.
-const instructionLinks = [
-  '.codex/AGENTS.md',
-  '.config/opencode/AGENTS.md',
-  '.gemini/AGENTS.md',
-  '.gemini/config/AGENTS.md',
-  ...t3AntigravityRuntimes().map((dir) => path.join(dir, 'AGENTS.md')),
+// Harnesses that read AGENTS.md directly. Codex and OpenCode read ~/.agents/skills on their own.
+// T3 Antigravity runtimes are discovered dynamically because their folder names are hashed.
+const instructionTargets = [
+  { file: '.codex/AGENTS.md', cli: 'codex' },
+  { file: '.config/opencode/AGENTS.md', cli: 'opencode' },
+  { file: '.gemini/AGENTS.md', cli: 'agy' },
+  { file: '.gemini/config/AGENTS.md', cli: 'agy' },
+  ...t3AntigravityRuntimes().map((dir) => ({ file: path.join(dir, 'AGENTS.md'), cli: null })),
 ];
-// Claude Code doesn't read AGENTS.md, so its CLAUDE.md only imports the shared file.
-const claudeImport = '.claude/CLAUDE.md';
+// Claude Code doesn't read AGENTS.md, so its CLAUDE.md imports the shared file instead.
+const claudeTarget = { file: '.claude/CLAUDE.md', cli: 'claude' };
 // Folders that need one link per shared skill. Each stays a real folder, so other tools
 // (Cua adds cua-driver, Claude Code adds synced/) can keep their own skills next to ours.
-const skillFolders = ['.claude/skills', '.gemini/config/skills'];
-// Antigravity also finds skills through this list.
-const antigravitySkillList = '.gemini/config/skills.json';
+const skillFolderTargets = [
+  { folder: '.claude/skills', cli: 'claude' },
+  { folder: '.gemini/config/skills', cli: 'agy' },
+];
+// Antigravity also discovers skills through this JSON list.
+const antigravitySkillList = { file: '.gemini/config/skills.json', cli: 'agy' };
+
+const macSyncLabel = 'com.github.emiabo.agents-mgmt.sync';
+const macLegacyLabels = ['com.github.emiabo.agents-mgmt.pull', 'com.github.emiabo.agents.pull'];
+const winSyncTask = 'Agents sync';
+const winLegacyTasks = ['Agents pull'];
+const linuxSyncUnit = 'agents-mgmt-sync';
+const linuxLegacyUnits = ['agents-mgmt-pull'];
 
 const command = process.argv[2] ?? 'link';
-const commands = { link: () => link(false), check: () => link(true), pull, schedule };
+const commands = {
+  link: () => link(false),
+  'dry-run': () => link(true),
+  unlink,
+  sync,
+  // Compatibility alias for machines whose scheduled job still invokes `pull`.
+  pull: sync,
+  schedule: () => schedule(process.argv[3]),
+  unschedule,
+};
 if (!commands[command]) {
-  console.error(`Unknown command "${command}". Use link, check, pull or schedule.`);
+  console.error(`Unknown command "${command}". Use link, dry-run, unlink, sync, schedule or unschedule.`);
   process.exit(2);
 }
 await commands[command]();
 
-// ---------- link / check ----------
+// ---------- link / dry-run ----------
 
 function link(dryRun) {
   const changes = [];
   const problems = [];
+  const plannedDirs = new Set();
   const change = (description, apply) => {
     changes.push(description);
     if (!dryRun) apply();
   };
+  const ensureDir = (dir) => {
+    if (isDirectory(dir) || plannedDirs.has(dir)) return;
+    plannedDirs.add(dir);
+    change(`create ${tilde(dir)}`, () => fs.mkdirSync(dir, { recursive: true }));
+  };
 
-  for (const relative of instructionLinks) {
-    const file = path.join(home, relative);
-    if (!isDirectory(path.dirname(file)) || pointsTo(file, sharedInstructions)) continue;
+  for (const target of instructionTargets) {
+    const file = path.join(home, target.file);
+    const dir = path.dirname(file);
+    if (!harnessAvailable(dir, target.cli)) continue;
+    ensureDir(dir);
+    if (pointsTo(file, sharedInstructions)) continue;
     change(`link ${tilde(file)} -> AGENTS.md`, () => {
       backUpAndRemove(file);
       linkFile(file, sharedInstructions);
     });
   }
 
-  const claudeFile = path.join(home, claudeImport);
-  if (isDirectory(path.dirname(claudeFile))) {
-    const wanted = `@${sharedInstructions.replaceAll('\\', '/')}\n`;
-    if (readText(claudeFile) !== wanted) {
+  const claudeFile = path.join(home, claudeTarget.file);
+  const claudeDir = path.dirname(claudeFile);
+  if (harnessAvailable(claudeDir, claudeTarget.cli)) {
+    ensureDir(claudeDir);
+    const wanted = `${claudeImportLine()}\n`;
+    if (readText(claudeFile) !== wanted || isLink(claudeFile)) {
       change(`write ${tilde(claudeFile)} as an import of AGENTS.md`, () => {
         backUpAndRemove(claudeFile);
         fs.writeFileSync(claudeFile, wanted);
@@ -78,29 +112,32 @@ function link(dryRun) {
   }
 
   const skills = listSkills();
-  for (const relative of skillFolders) {
-    const folder = path.join(home, relative);
-    if (!isDirectory(path.dirname(folder))) continue;
+  for (const target of skillFolderTargets) {
+    const folder = path.join(home, target.folder);
+    const parent = path.dirname(folder);
+    if (!harnessAvailable(parent, target.cli)) continue;
+    ensureDir(parent);
 
     // An older setup linked the whole folder to ~/.agents/skills, which let other tools write into the repo.
     if (isLink(folder)) {
       change(`replace the folder link ${tilde(folder)} with a real folder`, () => fs.unlinkSync(folder));
     }
     if (!isDirectory(folder) || isLink(folder)) {
+      plannedDirs.add(folder);
       change(`create ${tilde(folder)}`, () => fs.mkdirSync(folder, { recursive: true }));
     }
 
     for (const name of skills) {
       const entry = path.join(folder, name);
-      const target = path.join(sharedSkills, name);
-      if (pointsTo(entry, target)) continue;
+      const skillPath = path.join(sharedSkills, name);
+      if (pointsTo(entry, skillPath)) continue;
       if (exists(entry) && !isLink(entry)) {
         problems.push(`${tilde(entry)} is a real folder, so the shared ${name} skill isn't linked there. Remove it if it's an old copy.`);
         continue;
       }
       change(`link ${tilde(entry)} -> skills/${name}`, () => {
         if (exists(entry)) fs.unlinkSync(entry);
-        linkFolder(entry, target);
+        linkFolder(entry, skillPath);
       });
     }
 
@@ -115,8 +152,10 @@ function link(dryRun) {
     }
   }
 
-  const listFile = path.join(home, antigravitySkillList);
-  if (isDirectory(path.dirname(listFile))) {
+  const listFile = path.join(home, antigravitySkillList.file);
+  const listDir = path.dirname(listFile);
+  if (harnessAvailable(listDir, antigravitySkillList.cli)) {
+    ensureDir(listDir);
     let list = { entries: [] };
     try {
       if (exists(listFile)) list = JSON.parse(readText(listFile));
@@ -139,7 +178,100 @@ function link(dryRun) {
   return dryRun ? exitWith(changes.length || problems.length ? 1 : 0) : problems;
 }
 
+// ---------- unlink ----------
+
+function unlink() {
+  const removed = [];
+  const problems = [];
+
+  for (const target of instructionTargets) {
+    const file = path.join(home, target.file);
+    if (!exists(file) || !pointsTo(file, sharedInstructions)) continue;
+    fs.rmSync(file, { force: true });
+    removed.push(`remove ${tilde(file)}`);
+  }
+
+  const claudeFile = path.join(home, claudeTarget.file);
+  if (exists(claudeFile)) {
+    if (pointsTo(claudeFile, sharedInstructions)) {
+      fs.rmSync(claudeFile, { force: true });
+      removed.push(`remove ${tilde(claudeFile)}`);
+    } else {
+      const content = readText(claudeFile);
+      const importLine = claudeImportLine();
+      if (content !== null) {
+        const lines = content.split(/\r?\n/);
+        if (lines.some((line) => line.trim() === importLine)) {
+          const remaining = lines.filter((line) => line.trim() !== importLine);
+          if (remaining.every((line) => line.trim() === '')) {
+            fs.rmSync(claudeFile, { force: true });
+            removed.push(`remove ${tilde(claudeFile)}`);
+          } else {
+            fs.writeFileSync(claudeFile, remaining.join('\n').replace(/\n*$/, '\n'));
+            removed.push(`remove AGENTS.md import from ${tilde(claudeFile)}`);
+          }
+        }
+      }
+    }
+  }
+
+  for (const target of skillFolderTargets) {
+    const folder = path.join(home, target.folder);
+    if (!exists(folder)) continue;
+
+    if (isLink(folder)) {
+      if (pointsTo(folder, sharedSkills) || isInside(resolveLinkTarget(folder), sharedSkills)) {
+        fs.unlinkSync(folder);
+        removed.push(`remove ${tilde(folder)}`);
+      }
+      continue;
+    }
+
+    if (!isDirectory(folder)) continue;
+    for (const name of fs.readdirSync(folder)) {
+      const entry = path.join(folder, name);
+      if (!isLink(entry)) continue;
+      if (isInside(resolveLinkTarget(entry), sharedSkills)) {
+        fs.unlinkSync(entry);
+        removed.push(`remove ${tilde(entry)}`);
+      }
+    }
+  }
+
+  const listFile = path.join(home, antigravitySkillList.file);
+  if (exists(listFile)) {
+    let list = null;
+    try {
+      list = JSON.parse(readText(listFile));
+    } catch {
+      problems.push(`${tilde(listFile)} isn't valid JSON, so it was left alone.`);
+    }
+    if (list && Array.isArray(list.entries)) {
+      const filtered = list.entries.filter((entry) => !samePath(entry.path, sharedSkills));
+      if (filtered.length !== list.entries.length) {
+        list.entries = filtered;
+        fs.writeFileSync(listFile, JSON.stringify(list, null, 2) + '\n');
+        removed.push(`remove ~/.agents/skills from ${tilde(listFile)}`);
+      }
+    }
+  }
+
+  for (const line of removed) console.log(line);
+  for (const line of problems) console.log(`problem: ${line}`);
+  if (!removed.length && !problems.length) console.log('No harness links to ~/.agents were found.');
+  if (problems.length) exitWith(1);
+}
+
+function harnessAvailable(configDir, cliName) {
+  return isDirectory(configDir) || (cliName ? hasCommand(cliName) : false);
+}
+
+function claudeImportLine() {
+  return `@${sharedInstructions.replaceAll('\\', '/')}`;
+}
+
 function listSkills() {
+  if (!isDirectory(sharedSkills)) return [];
   return fs
     .readdirSync(sharedSkills, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(sharedSkills, entry.name, 'SKILL.md')))
@@ -156,7 +288,7 @@ function t3AntigravityRuntimes() {
 }
 
 // A symlink needs Developer Mode on Windows. Without it, fall back to a hard link,
-// which `pull` remakes after every update because Git replaces the file.
+// which `sync` remakes after every update because Git replaces the file.
 function linkFile(file, target) {
   try {
     fs.symlinkSync(target, file, 'file');
@@ -194,9 +326,14 @@ function pointsTo(file, target) {
   }
 }
 
-// ---------- pull ----------
+function resolveLinkTarget(linkPath) {
+  const raw = fs.readlinkSync(linkPath);
+  return path.resolve(path.dirname(linkPath), raw);
+}
 
-function pull() {
+// ---------- sync ----------
+
+function sync() {
   const pulled = git('pull', '--rebase', '--autostash');
   if (pulled.status !== 0) {
     git('rebase', '--abort');
@@ -214,7 +351,7 @@ function pull() {
     if (pushed.status !== 0) return fail('Pulled, but local commits could not be pushed.', pushed);
   }
 
-  if (problems.length) return fail('Pulled, but some harness links need attention.', { output: problems.join('\n') });
+  if (problems.length) return fail('Synced, but some harness links need attention.', { output: problems.join('\n') });
   fs.rmSync(failureNote, { force: true });
   console.log('Up to date with GitHub.');
 }
@@ -230,7 +367,7 @@ function git(...args) {
 }
 
 function fail(summary, result) {
-  const note = `# Agents sync failed\n\n${new Date().toString()}\n\n${summary}\n\n\`\`\`\n${result.output.trim()}\n\`\`\`\n\nFix it, then run \`node ~/.agents/agents-mgmt.mjs pull\`. This file is deleted after the next clean run.\n`;
+  const note = `# Agents sync failed\n\n${new Date().toString()}\n\n${summary}\n\n\`\`\`\n${result.output.trim()}\n\`\`\`\n\nFix it, then run \`node ~/.agents/agents-mgmt.mjs sync\`. This file is deleted after the next clean run.\n`;
   fs.writeFileSync(failureNote, note);
   console.error(note);
   notify('Agents sync failed', 'See ~/.agents/SYNC-FAILED.md');
@@ -257,24 +394,47 @@ function notify(title, message) {
   }
 }
 
-// ---------- schedule ----------
+// ---------- schedule / unschedule ----------
 
-function schedule() {
+function schedule(hoursArg) {
+  const hours = parseIntervalHours(hoursArg);
   const script = fileURLToPath(import.meta.url);
   // Scheduled jobs start with a bare PATH, so include the folders that hold node and git.
   const searchPath = [path.dirname(process.execPath), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'].join(':');
-  if (process.platform === 'darwin') scheduleMac(script, searchPath);
-  else if (isWindows) scheduleWindows(script);
-  else scheduleLinux(script, searchPath);
+  if (process.platform === 'darwin') scheduleMac(script, searchPath, hours);
+  else if (isWindows) scheduleWindows(script, hours);
+  else scheduleLinux(script, searchPath, hours);
 }
 
-function scheduleMac(script, searchPath) {
-  const label = 'com.github.emiabo.agents-mgmt.pull';
-  const plist = path.join(home, 'Library/LaunchAgents', `${label}.plist`);
-  const log = path.join(repo, 'sync.log');
+function unschedule() {
+  if (process.platform === 'darwin') unscheduleMac();
+  else if (isWindows) unscheduleWindows();
+  else unscheduleLinux();
+}
+
+function parseIntervalHours(raw) {
+  if (raw === undefined) return 12;
+  if (!/^\d+$/.test(raw) || Number(raw) < 1) {
+    console.error(`Invalid interval "${raw}". Pass a whole number of hours (for example: schedule 6).`);
+    exitWith(2);
+  }
+  return Number(raw);
+}
+
+function everyHours(hours) {
+  return hours === 1 ? 'every hour' : `every ${hours} hours`;
+}
+
+function macDomain() {
   // A headless Mac where nobody has logged in to the desktop has no gui domain, only the user domain.
   const uid = os.userInfo().uid;
-  const domain = spawnSync('launchctl', ['print', `gui/${uid}`]).status === 0 ? `gui/${uid}` : `user/${uid}`;
+  return spawnSync('launchctl', ['print', `gui/${uid}`]).status === 0 ? `gui/${uid}` : `user/${uid}`;
+}
+
+function scheduleMac(script, searchPath, hours) {
+  const plist = path.join(home, 'Library/LaunchAgents', `${macSyncLabel}.plist`);
+  const log = path.join(repo, 'sync.log');
+  const domain = macDomain();
   fs.mkdirSync(path.dirname(plist), { recursive: true });
   // `env node` instead of process.execPath: Homebrew's versioned node path disappears after an upgrade.
   fs.writeFileSync(
@@ -283,12 +443,12 @@ function scheduleMac(script, searchPath) {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>${label}</string>
+  <key>Label</key><string>${macSyncLabel}</string>
   <key>ProgramArguments</key>
-  <array><string>/usr/bin/env</string><string>node</string><string>${script}</string><string>pull</string></array>
+  <array><string>/usr/bin/env</string><string>node</string><string>${script}</string><string>sync</string></array>
   <key>EnvironmentVariables</key><dict><key>PATH</key><string>${searchPath}</string></dict>
   <key>RunAtLoad</key><true/>
-  <key>StartInterval</key><integer>43200</integer>
+  <key>StartInterval</key><integer>${hours * 3600}</integer>
   <key>StandardOutPath</key><string>${log}</string>
   <key>StandardErrorPath</key><string>${log}</string>
 </dict>
@@ -301,77 +461,128 @@ function scheduleMac(script, searchPath) {
     console.error(loaded.stderr);
     exitWith(1);
   }
-  console.log(`Scheduled with launchd (${tilde(plist)}). It runs at login and every 12 hours.`);
+  console.log(`Scheduled with launchd (${tilde(plist)}). It runs at login and ${everyHours(hours)}.`);
 
-  // The job used to run agents.mjs under this label. Remove it last: when this runs from inside
-  // that old job, launchd stops this process as soon as the job is booted out.
-  const oldPlist = path.join(home, 'Library/LaunchAgents/com.github.emiabo.agents.pull.plist');
-  if (exists(oldPlist)) {
-    fs.rmSync(oldPlist);
-    console.log('Removed the old com.github.emiabo.agents.pull job.');
-    spawnSync('launchctl', ['bootout', `${domain}/com.github.emiabo.agents.pull`]);
+  // Remove older job labels last: if this runs from inside an old job, launchd stops this process
+  // as soon as that job is booted out.
+  for (const oldLabel of macLegacyLabels) {
+    const oldPlist = path.join(home, 'Library/LaunchAgents', `${oldLabel}.plist`);
+    if (exists(oldPlist)) {
+      fs.rmSync(oldPlist, { force: true });
+      console.log(`Removed the old ${oldLabel} job.`);
+      spawnSync('launchctl', ['bootout', `${domain}/${oldLabel}`]);
+    }
   }
 }
 
-function scheduleWindows(script) {
+function unscheduleMac() {
+  const domain = macDomain();
+  const removed = [];
+  for (const label of [macSyncLabel, ...macLegacyLabels]) {
+    const plist = path.join(home, 'Library/LaunchAgents', `${label}.plist`);
+    const loaded = spawnSync('launchctl', ['print', `${domain}/${label}`]).status === 0;
+    if (!exists(plist) && !loaded) continue;
+    spawnSync('launchctl', ['bootout', `${domain}/${label}`]);
+    if (exists(plist)) fs.rmSync(plist, { force: true });
+    removed.push(`Removed launchd job ${label}.`);
+  }
+  for (const line of removed) console.log(line);
+  if (!removed.length) console.log('No scheduled launchd job was found.');
+}
+
+function scheduleWindows(script, hours) {
   // conhost --headless keeps a console window from flashing up on every run.
-  const action = `New-ScheduledTaskAction -Execute 'conhost.exe' -Argument ${psString(`--headless "${process.execPath}" "${script}" pull`)}`;
-  const repeat = `New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Hours 12)`;
-  // StartWhenAvailable runs a missed 12-hour run soon after boot, even if the logon trigger is refused.
+  const action = `New-ScheduledTaskAction -Execute 'conhost.exe' -Argument ${psString(`--headless "${process.execPath}" "${script}" sync`)}`;
+  const repeat = `New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Hours ${hours})`;
+  // StartWhenAvailable runs a missed sync soon after boot, even if the logon trigger is refused.
   const settings = `New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 10)`;
-  // -Force replaces the task of the same name, including one that ran agents.mjs.
   const register = (triggers) =>
-    powershell(`$ErrorActionPreference = 'Stop'; Register-ScheduledTask -TaskName 'Agents pull' -Action (${action}) -Trigger @(${triggers}) -Settings (${settings}) -Force > $null`);
+    powershell(`$ErrorActionPreference = 'Stop'; Register-ScheduledTask -TaskName ${psString(winSyncTask)} -Action (${action}) -Trigger @(${triggers}) -Settings (${settings}) -Force > $null`);
   let result = register(`(New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME), (${repeat})`);
-  let when = 'at login and every 12 hours';
+  let when = `at login and ${everyHours(hours)}`;
   if (result.status !== 0) {
     result = register(repeat);
-    when = 'every 12 hours, and soon after boot when a run was missed (Windows refused the login trigger without admin rights)';
+    when = `${everyHours(hours)}, and soon after boot when a run was missed (Windows refused the login trigger without admin rights)`;
   }
   if (result.status !== 0) {
     console.error(result.stderr || result.stdout);
     exitWith(1);
   }
-  console.log(`Scheduled as the "Agents pull" task in Task Scheduler. It runs ${when}.`);
+  console.log(`Scheduled as the "${winSyncTask}" task in Task Scheduler. It runs ${when}.`);
+
+  for (const oldTask of winLegacyTasks) {
+    const removed = powershell(
+      `if (Get-ScheduledTask -TaskName ${psString(oldTask)} -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName ${psString(oldTask)} -Confirm:$false; Write-Output 'removed' }`,
+    );
+    if (removed.stdout?.trim() === 'removed') console.log(`Removed the old "${oldTask}" task.`);
+  }
+}
+
+function unscheduleWindows() {
+  const removed = [];
+  for (const taskName of [winSyncTask, ...winLegacyTasks]) {
+    const result = powershell(
+      `if (Get-ScheduledTask -TaskName ${psString(taskName)} -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName ${psString(taskName)} -Confirm:$false; Write-Output 'removed' }`,
+    );
+    if (result.status !== 0) {
+      console.error(result.stderr || result.stdout);
+      exitWith(1);
+    }
+    if (result.stdout?.trim() === 'removed') removed.push(`Removed Task Scheduler task "${taskName}".`);
+  }
+  for (const line of removed) console.log(line);
+  if (!removed.length) console.log('No scheduled task was found.');
 }
 
 // A systemd user timer, which Fedora and Ubuntu both have, desktop or server.
-function scheduleLinux(script, searchPath) {
+function scheduleLinux(script, searchPath, hours) {
   const units = path.join(home, '.config/systemd/user');
   fs.mkdirSync(units, { recursive: true });
   fs.writeFileSync(
-    path.join(units, 'agents-mgmt-pull.service'),
+    path.join(units, `${linuxSyncUnit}.service`),
     `[Unit]
 Description=Sync ~/.agents with GitHub
 
 [Service]
 Type=oneshot
 Environment=PATH=${searchPath}
-ExecStart=/usr/bin/env node ${script} pull
+ExecStart=/usr/bin/env node ${script} sync
 `,
   );
   fs.writeFileSync(
-    path.join(units, 'agents-mgmt-pull.timer'),
+    path.join(units, `${linuxSyncUnit}.timer`),
     `[Unit]
-Description=Sync ~/.agents with GitHub at login and every 12 hours
+Description=Sync ~/.agents with GitHub at login and ${everyHours(hours)}
 
 [Timer]
 # Counts from when the timer starts, which is at login (or boot, with lingering) and when it's first enabled.
 OnActiveSec=2min
-OnUnitActiveSec=12h
+OnUnitActiveSec=${hours}h
 
 [Install]
 WantedBy=timers.target
 `,
   );
-  for (const args of [['daemon-reload'], ['enable', '--now', 'agents-mgmt-pull.timer']]) {
+
+  for (const oldUnit of linuxLegacyUnits) {
+    const oldTimer = path.join(units, `${oldUnit}.timer`);
+    const oldService = path.join(units, `${oldUnit}.service`);
+    if (exists(oldTimer) || exists(oldService)) {
+      spawnSync('systemctl', ['--user', 'disable', '--now', `${oldUnit}.timer`]);
+      fs.rmSync(oldTimer, { force: true });
+      fs.rmSync(oldService, { force: true });
+      console.log(`Removed the old ${oldUnit} systemd timer.`);
+    }
+  }
+
+  for (const args of [['daemon-reload'], ['enable', '--now', `${linuxSyncUnit}.timer`]]) {
     const result = spawnSync('systemctl', ['--user', ...args], { encoding: 'utf8' });
     if (result.status !== 0) {
       console.error(result.stderr || result.error?.message);
       exitWith(1);
     }
   }
-  console.log('Scheduled as the agents-mgmt-pull systemd user timer. It runs at login and every 12 hours.');
+  console.log(`Scheduled as the ${linuxSyncUnit} systemd user timer. It runs at login and ${everyHours(hours)}.`);
 
   // Without lingering, user timers only run while the user is logged in, which a headless server rarely is.
   const linger = spawnSync('loginctl', ['show-user', os.userInfo().username, '--property=Linger', '--value'], { encoding: 'utf8' });
@@ -382,7 +593,53 @@ WantedBy=timers.target
   }
 }
 
+function unscheduleLinux() {
+  const units = path.join(home, '.config/systemd/user');
+  const removed = [];
+  for (const unit of [linuxSyncUnit, ...linuxLegacyUnits]) {
+    const timer = path.join(units, `${unit}.timer`);
+    const service = path.join(units, `${unit}.service`);
+    if (!exists(timer) && !exists(service)) continue;
+    spawnSync('systemctl', ['--user', 'disable', '--now', `${unit}.timer`]);
+    fs.rmSync(timer, { force: true });
+    fs.rmSync(service, { force: true });
+    removed.push(`Removed systemd user timer ${unit}.`);
+  }
+  if (removed.length) {
+    spawnSync('systemctl', ['--user', 'daemon-reload']);
+    for (const line of removed) console.log(line);
+  } else {
+    console.log('No scheduled systemd user timer was found.');
+  }
+}
+
 // ---------- small helpers ----------
+
+function hasCommand(name) {
+  if (commandCache.has(name)) return commandCache.get(name);
+  const dirs = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean);
+  const extensions = isWindows
+    ? ['', ...(process.env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean)]
+    : [''];
+  let found = false;
+  for (const dir of dirs) {
+    for (const ext of extensions) {
+      const candidate = path.join(dir, `${name}${ext}`);
+      try {
+        const stat = fs.statSync(candidate);
+        if (!stat.isFile()) continue;
+        if (!isWindows) fs.accessSync(candidate, fs.constants.X_OK);
+        found = true;
+        break;
+      } catch {
+        // Not here; keep searching PATH.
+      }
+    }
+    if (found) break;
+  }
+  commandCache.set(name, found);
+  return found;
+}
 
 function powershell(code) {
   return spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', code], { encoding: 'utf8' });
@@ -425,10 +682,30 @@ function readText(file) {
   }
 }
 
+function normalizePath(p) {
+  const resolved = path.resolve(p.replace(/^~(?=$|[\\/])/, home));
+  return isWindows ? resolved.toLowerCase() : resolved;
+}
+
 function samePath(a, b) {
-  if (typeof a !== 'string') return false;
-  const normalize = (p) => path.resolve(p.replace(/^~(?=$|[\\/])/, home));
-  return isWindows ? normalize(a).toLowerCase() === normalize(b).toLowerCase() : normalize(a) === normalize(b);
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  return normalizePath(a) === normalizePath(b);
+}
+
+function realpathOr(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return p;
+  }
+}
+
+function isInside(child, parent) {
+  const check = (c, p) => {
+    const rel = path.relative(normalizePath(p), normalizePath(c));
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  };
+  return check(child, parent) || check(realpathOr(child), realpathOr(parent));
 }
 
 function tilde(file) {

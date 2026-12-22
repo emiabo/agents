@@ -1,52 +1,71 @@
-The global instructions and personal skills I give every coding agent (Codex, Claude Code, OpenCode, Antigravity) on every machine I use. Each machine keeps a Git clone at `~/.agents` that pulls from here on its own, so no single machine owns the canonical copy.
+The global instructions and personal skills I give every coding agent (Codex, Claude Code, OpenCode, Antigravity) on every machine I use. Each machine keeps a Git clone at `~/.agents` that syncs with GitHub on its own, so no single machine owns the canonical copy.
 
 ## Contents
 
 | Path | What it is |
 |---|---|
-| `AGENTS.md` | Instructions for every agent. Rules for one machine or one harness are sections near the end. |
-| `skills/` | Personal skills, mostly installed and updated with `npx skills`. |
-| `.skill-lock.json` | `npx skills`'s record of where each skill came from. |
-| `agents-mgmt.mjs` | Links each harness to the files above and keeps the clone in sync. |
-| `agents.mjs` | Forwards to `agents-mgmt.mjs` for machines scheduled before the rename, then re-registers their job. Delete once every machine has synced. |
-| `TOOLS.md` | CLI tools and apps my machines may need, with how to install them on each OS and why they're set up that way. |
-| `SETUP.md` | What an agent does to set up a new machine. |
-| `USER-FLOWS.md` | How setup should go on each OS, desktop and headless. Changes to setup must keep every flow working. |
+| `AGENTS.md` | Global instructions for every agent, with machine-specific rules. |
+| `skills/` | Personal and community skills, generally installed and updated with `npx skills`. |
+| `.skill-lock.json` | `npx skills`'s record of where each community skill came from. |
+| `agents-mgmt.mjs` | Cross-platform Node script that links harnesses to this repo and keeps the clone synced. |
+| `agents.mjs` | Temporary forwarding shim for machines still scheduled under the old filename. Delete once every machine has synced. |
+| `TOOLS.md` | Personal reference notes on packages, setup gotchas, and tool settings. For human reference only; agents do not install from it unless I request it. |
 
 ## Setting up a machine
 
-1. Install [T3 Code](https://github.com/pingdotgg/t3code): the desktop app, or on a headless server the CLI followed by `t3 up`. Let its onboarding install and sign in to the agent CLIs.
-2. Start a thread on that machine and send it:
-   > Read and follow https://github.com/emiabo/agents/blob/main/SETUP.md, and end with any remaining steps.
+Any installed agent can set up `~/.agents` on a new machine. Start a session and send it:
 
-The agent does everything else, including running `agents-mgmt.mjs`, and finishes with a list of what only I can do, such as sign-ins.
+> Read and follow the "Setting up a machine" section of https://github.com/emiabo/agents/blob/main/README.md, and end with any remaining steps.
+
+### Instructions for agents
+
+Work through these steps in order, check the current state before changing anything, and keep going past anything only the user can do (collect those for the last step instead of stopping).
+
+1. **Explore and report environment in one line:** OS and version, `hostname`, whether it has a desktop or is a headless server, basic hardware (CPU/architecture), and which agent harness you are.
+2. **Install Git and Node if missing.**
+   - **macOS:** install Homebrew from https://brew.sh first, then `brew install node`. Homebrew installs the Xcode Command Line Tools (including Git). Do not run plain `git` before that, because it opens a GUI install dialog that hangs on a headless Mac.
+   - **Windows:** install `Git.Git` and `OpenJS.NodeJS.LTS` with WinGet, then start a new shell so `git` and `node` are on `PATH`.
+   - **Linux:** install with `dnf`, `apt`, or the distro's package manager (`git` and `nodejs`; Ubuntu/Debian also needs `npm` for `npx`).
+   - If a step needs admin or `sudo` rights and your harness has a secret prompt, use it; otherwise print the exact command for the user to run and continue with anything unblocked.
+3. **Clone `~/.agents`.** If `~/.agents` is not already a clone of `https://github.com/emiabo/agents`, clone it there over HTTPS. Move any existing non-repo `~/.agents` aside first and report where it went.
+4. **Link and schedule.** Run `node ~/.agents/agents-mgmt.mjs link`, then `node ~/.agents/agents-mgmt.mjs schedule` (default interval is 12 hours; pass a whole number of hours to change it). Report every line starting with `problem:`.
+   - **Windows:** file symlinks need Developer Mode; without it the script falls back to hard links, which `sync` remakes after updates.
+   - **Linux:** the schedule is a systemd user timer. It needs lingering to run while logged out; the script turns it on or prints the `sudo loginctl enable-linger` command.
+5. **Verify.** Run `node ~/.agents/agents-mgmt.mjs dry-run` and confirm it reports no changes needed.
+6. **Optional machine rules.** Only if this machine has a genuine quirk agents need to know about, propose an `### Only on hostname: <hostname>` block for `AGENTS.md` and ask the user to approve the exact wording before editing.
+7. **Finish.** Summarize what ran and end with a checklist of remaining manual steps: GitHub sign-in for pushing (`gh auth login` + `gh auth setup-git`, or Git Credential Manager on Windows), any blocked admin commands, and optional review of `TOOLS.md` for personal tools and settings. Write "Nothing left to do" if there are none.
 
 ## agents-mgmt.mjs
 
-Needs Node and Git, and works the same on macOS, Windows and Linux. It stays a script, not an agent task, because the scheduled `pull` has to relink without an agent: new skills need links, and Windows hard links break on every update.
+Requires Node and Git, and works the same on macOS, Windows, and Linux. Exists because scheduled syncs need to relink without an agent: new skills need links, and Windows hard links break whenever Git replaces a file.
 
-| Command | When to use it |
+Why Node? Because `npx skills` already requires Node, so it's one script instead of separate shells for every OS.
+
+| Command | What it does |
 |---|---|
-| `node ~/.agents/agents-mgmt.mjs link` | After installing a harness or adding a skill by hand. It's safe to run again. |
-| `node ~/.agents/agents-mgmt.mjs check` | To see what `link` would change without changing anything. |
-| `node ~/.agents/agents-mgmt.mjs pull` | To sync now instead of waiting. Pulls, relinks, then pushes any commits that weren't pushed. |
-| `node ~/.agents/agents-mgmt.mjs schedule` | Once per machine. Runs `pull` at login and every 12 hours: a launchd job on macOS, a Task Scheduler task on Windows, a systemd user timer on Linux. |
+| `node ~/.agents/agents-mgmt.mjs link` | Creates or repairs harness links (default command). Safe to run again. |
+| `node ~/.agents/agents-mgmt.mjs dry-run` | Reports what `link` would change without changing anything; exits `1` if anything would change. |
+| `node ~/.agents/agents-mgmt.mjs unlink` | Removes all links, imports, and `skills.json` entries pointing at `~/.agents`, restoring harnesses to vanilla behavior. |
+| `node ~/.agents/agents-mgmt.mjs sync` | Pulls with rebase/autostash, relinks, and pushes any local commits. (`pull` works as an alias for older scheduled jobs.) |
+| `node ~/.agents/agents-mgmt.mjs schedule [hours]` | Registers a recurring `sync` job at login and every `hours` hours (default `12`): launchd on macOS, Task Scheduler on Windows, systemd user timer on Linux. |
+| `node ~/.agents/agents-mgmt.mjs unschedule` | Removes the scheduled sync job on this machine. |
 
-How each harness finds the shared files:
+`link` only touches harnesses whose config folder already exists, or whose CLI is found on `PATH` (in which case it creates the config folder). Files it replaces are backed up to `~/.agents/backups/` first.
 
-| Harness | Instructions | Skills |
-|---|---|---|
-| Codex | `~/.codex/AGENTS.md` links to `AGENTS.md` | Reads `~/.agents/skills` itself |
-| OpenCode | `~/.config/opencode/AGENTS.md` links to `AGENTS.md` | Reads `~/.agents/skills` itself |
-| Claude Code | `~/.claude/CLAUDE.md` contains `@<path to AGENTS.md>` | One link per skill in `~/.claude/skills` |
-| Antigravity | `~/.gemini/AGENTS.md`, `~/.gemini/config/AGENTS.md` and T3's Antigravity folders link to `AGENTS.md` | One link per skill in `~/.gemini/config/skills`, plus an entry in `skills.json` |
+How each harness finds the shared files (update if outdated):
 
-Claude Code and Antigravity skill folders stay real folders with one link per skill. Other tools can then add their own skills there without those skills landing in this repo. Cua adds `cua-driver` to `~/.claude/skills`, and Claude Code adds `synced/`.
+| Harness | CLI check | Instructions | Skills |
+|---|---|---|---|
+| Codex | `codex` | `~/.codex/AGENTS.md` -> `AGENTS.md` | Reads `~/.agents/skills` natively |
+| OpenCode | `opencode` | `~/.config/opencode/AGENTS.md` -> `AGENTS.md` | Reads `~/.agents/skills` natively |
+| Claude Code | `claude` | `~/.claude/CLAUDE.md` imports `@<path to AGENTS.md>` | One link per skill in `~/.claude/skills` |
+| Antigravity | `agy` | `~/.gemini/AGENTS.md`, `~/.gemini/config/AGENTS.md`, and T3 Antigravity folders -> `AGENTS.md` | One link per skill in `~/.gemini/config/skills`, plus an entry in `~/.gemini/config/skills.json` |
 
-When `pull` fails, it writes `SYNC-FAILED.md` here with the Git output and shows a system notification. It never resolves a conflict by itself.
+Claude Code and Antigravity skill folders are real directories with one link per skill, so third-party tools can keep their own skills there (such as Claude Code's `synced/` or Cua's `cua-driver`) without writing into this repo.
+
+When `sync` fails, it writes `~/.agents/SYNC-FAILED.md` with the Git output and shows a desktop notification when available. It never resolves merge conflicts automatically.
 
 ## Making changes
+I edit AGENTS.md by hand, or agents can propose wording (just never silently change wording). Commit and push after changes so they propagate across my machines. Use `npx skills add`, `remove`, and `update` for community skills so `.skill-lock.json` stays accurate, and run `node ~/.agents/agents-mgmt.mjs link` after adding a skill manually.
 
-Agents commit and push changes here themselves, because `AGENTS.md` tells them to. Before changing setup, they check the change against `USER-FLOWS.md`. Edit by hand on any machine, then commit and push. Use `npx skills add`, `remove` and `update` for community skills so the lock stays accurate. Run `link` after adding a skill some other way.
-
-This repo is public. Keep secrets, sign-in state and harness config files out of it.
+This repo is public. Keep secrets, sign-in state, and harness config files out of it.

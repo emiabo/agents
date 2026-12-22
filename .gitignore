@@ -2,9 +2,11 @@
 Thumbs.db
 # Claude Code's own synced skills; they belong in ~/.claude/skills, not here.
 skills/synced/
-# Written by agents.mjs on each machine.
+# Written by agents-mgmt.mjs on each machine.
 backups/
 SYNC-FAILED.md
 sync.log
 # Cua links its own skill here on install; usage is in AGENTS.md instead.
 skills/cua-driver/
+# Reference copy distilled into AGENTS.md.
+LLM_UI_SMELLS.md
