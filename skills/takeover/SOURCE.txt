@@ -1,0 +1,4 @@
+Source: https://github.com/t3dotgg/tstack
+Path: skills/takeover
+License: MIT
+Cloned: 2026-11-16

@@ -10,3 +10,5 @@ sync.log
 skills/cua-driver/
 # Reference copy distilled into AGENTS.md.
 LLM_UI_SMELLS.md
+# Vercel's npx skills lockfile (deprecated in favor of my system).
+.skill-lock.json

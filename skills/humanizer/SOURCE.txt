@@ -1,0 +1,4 @@
+Source: https://github.com/blader/humanizer
+Commit: a7d8ee075f06e624024beac0d4485b179a5e16ab
+License: MIT
+Cloned: 2026-12-18

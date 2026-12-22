@@ -1,0 +1,5 @@
+Source: https://github.com/dietrichgebert/ponytail
+Path: skills/ponytail-review
+Commit: c01848810e995f356b91dfcf5d1d24fa8c5dda67
+License: MIT
+Cloned: 2026-12-18

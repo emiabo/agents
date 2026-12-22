@@ -1,0 +1,5 @@
+Source: https://github.com/t3dotgg/tstack
+Path: skills/babysit-pr
+Commit: b4260d887cf22bd26617cdf86847138577d46414
+License: MIT
+Cloned: 2026-12-18

@@ -5,19 +5,26 @@ The global instructions and personal skills I give every coding agent (Codex, Cl
 | Path | What it is |
 |---|---|
 | `AGENTS.md` | Global instructions for every agent, with machine-specific rules. |
-| `skills/` | Personal and community skills, generally installed and updated with `npx skills`. |
-| `.skill-lock.json` | `npx skills`'s record of where each community skill came from. |
+| `skills/` | Personal and third-party skills. |
 | `agents-mgmt.mjs` | Cross-platform Node script that links harnesses to this repo and keeps the clone synced. |
 | `agents.mjs` | Temporary forwarding shim for machines still scheduled under the old filename. Delete once every machine has synced. |
 | `TOOLS.md` | Personal reference notes on packages, setup gotchas, and tool settings. For human reference only; agents do not install from it unless I request it. |
 
 ## Setting up a machine
 
-Any installed agent can set up `~/.agents` on a new machine. Start a session and send it:
+3 steps, by user or agent:
 
-> Read and follow the "Setting up a machine" section of https://github.com/emiabo/agents/blob/main/README.md, and end with any remaining steps.
+- Clone this repo (over HTTPS) into local `~/.agents` (install Git and Node if missing)
+- From the folder: run `node ./agents-mgmt.mjs link`, then `node ./agents-mgmt.mjs schedule [sync interval in hours]`
+- Should be ready. If desired, start a thread on all your harnesses to verify with the canary rule. 
+- [Optional] Make any desired changes to each harness' local config:
+	- Codex: `~/.codex/config.toml`
+	- Claude Code: `~/.claude/settings.json`
+	- OpenCode V2: `~/.config/opencode/opencode.jsonc`
+	- Antigravity: `~/.gemini/config/*.json`
+		- Plus T3 Code's managed agy harness (start a thread to create): `~/.t3/userdata/providers/antigravity/[hash]/config/*.json`
 
-### Instructions for agents
+### Setup flow for agents
 
 Work through these steps in order, check the current state before changing anything, and keep going past anything only the user can do (collect those for the last step instead of stopping).
 
@@ -38,8 +45,6 @@ Work through these steps in order, check the current state before changing anyth
 ## agents-mgmt.mjs
 
 Requires Node and Git, and works the same on macOS, Windows, and Linux. Exists because scheduled syncs need to relink without an agent: new skills need links, and Windows hard links break whenever Git replaces a file.
-
-Why Node? Because `npx skills` already requires Node, so it's one script instead of separate shells for every OS.
 
 | Command | What it does |
 |---|---|
@@ -66,6 +71,6 @@ Claude Code and Antigravity skill folders are real directories with one link per
 When `sync` fails, it writes `~/.agents/SYNC-FAILED.md` with the Git output and shows a desktop notification when available. It never resolves merge conflicts automatically.
 
 ## Making changes
-I edit AGENTS.md by hand, or agents can propose wording (just never silently change wording). Commit and push after changes so they propagate across my machines. Use `npx skills add`, `remove`, and `update` for community skills so `.skill-lock.json` stays accurate, and run `node ~/.agents/agents-mgmt.mjs link` after adding a skill manually.
+I edit AGENTS.md by hand, or agents can propose wording (just never silently change wording). Run `node ~/.agents/agents-mgmt.mjs link` after adding or removing skills in `skills/`.
 
 This repo is public. Keep secrets, sign-in state, and harness config files out of it.

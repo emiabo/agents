@@ -1,0 +1,5 @@
+Source: https://github.com/janestreet/agent_skills
+Path: socratic-tutor
+Commit: 469868f4489cbdbe178c775a0af05bb6bef63689
+License: MIT
+Cloned: 2026-11-19

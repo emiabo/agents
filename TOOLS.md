@@ -67,7 +67,7 @@ Personal reference notes for CLI tools, apps, setup steps, and tool settings I u
 - **macOS:** `brew install node`
 - **Windows:** `winget install OpenJS.NodeJS.LTS`
 - **Linux:** `nodejs` (Ubuntu/Debian also needs `npm` for `npx`).
-- **Notes:** Required for `agents-mgmt.mjs` and `npx skills`.
+- **Notes:** Required for `agents-mgmt.mjs`.
 
 ## opencode
 

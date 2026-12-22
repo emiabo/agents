@@ -1,0 +1,5 @@
+Source: https://github.com/mattpocock/skills
+Path: skills/productivity/handoff
+Commit: 349eb107553f051004ac8fb48323ba4e0e804193
+License: MIT
+Cloned: 2026-12-18
