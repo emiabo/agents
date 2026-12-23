@@ -7,7 +7,6 @@ The global instructions and personal skills I give every coding agent (Codex, Cl
 | `AGENTS.md` | Global instructions for every agent, with machine-specific rules. |
 | `skills/` | Personal and third-party skills. |
 | `agents-mgmt.mjs` | Cross-platform Node script that links harnesses to this repo and keeps the clone synced. |
-| `agents.mjs` | Temporary forwarding shim for machines still scheduled under the old filename. Delete once every machine has synced. |
 | `TOOLS.md` | Personal reference notes on packages, setup gotchas, and tool settings. For human reference only; agents do not install from it unless I request it. |
 
 ## Setting up a machine
