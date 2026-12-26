@@ -75,6 +75,10 @@ The system I use to orchestrate agents across harnesses and personal machines, a
 - Rust on this machine comes from rustup, installed via Homebrew. Update toolchains with `rustup update` and rustup itself with `brew upgrade rustup`.
 ### Only on hostname: Lyra
 - This machine has PowerShell 7 installed, use it over the stock Windows PowerShell 5.1. Generic Windows scripts you write should still be compatible with PS 5.1.
+- When I turn off my monitor or it loses power, Windows may report no display or audio output. If the RX 9070 is available and the workload is progressing, continue. 
+  - If working with Minecraft, it may repeatedly log OpenAL errors until HDMI audio returns.
+- WSL2 is available with FedoraLinux-45. You can use `wsl -d FedoraLinux-45 -- bash -lc '…'` when a Unix shell makes the task substantially easier. Prefer PowerShell 7 for Windows administration and native Windows applications.
+- Manage local Python installations with `uv python`, and upgrade `uv` itself with `winget upgrade --id astral-sh.uv`.
 ## Product taste
 - Resist project scope creep, adding bloat, or mindless "vibe-coding". When brainstorming a task, default to the smallest coherent solution to a concrete problem I've expressed, and keep user experience, maintainability, and reversibility in mind.
 - If there are existing solutions or products that might address the problem, suggest those first before diving into a new project, even if they don't all fit my spec 100%. Sometimes I need to be pushed out of my comfort zone or think for an afternoon to land on something more maintainable. This doesn't mean "be a lazy asshole and never do the work", just highlight what is similar to this project up front and not assume I'll accept the resulting product on the first pass. Sometimes the problem doesn't even turn out to be large enough to justify automating at all (would save me seconds at best).
