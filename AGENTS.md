@@ -75,8 +75,8 @@ The system I use to orchestrate agents across harnesses and personal machines, a
 - Rust on this machine comes from rustup, installed via Homebrew. Update toolchains with `rustup update` and rustup itself with `brew upgrade rustup`.
 ### Only on hostname: Lyra
 - This machine has PowerShell 7 installed, use it over the stock Windows PowerShell 5.1. Generic Windows scripts you write should still be compatible with PS 5.1.
-- When I turn off my monitor or it loses power, Windows may report no display or audio output. If the RX 9070 is available and the workload is progressing, continue. 
-  - If working with Minecraft, it may repeatedly log OpenAL errors until HDMI audio returns.
+- When I turn off my monitor, change inputs, or it loses power, Windows may unexpectedly report no display or audio output. If the RX 9070 GPU is available and the workload is otherwise progressing, continue. 
+  - If there are no other physical devices connected (like my wired headphones), system audio out should automatically fall back to VB-Audio CABLE Input, a virtual audio driver which forwards audio to CABLE Output. Use this if you need the ability to monitor application audio to complete your work.
 - WSL2 is available with FedoraLinux-45. You can use `wsl -d FedoraLinux-45 -- bash -lc '…'` when a Unix shell makes the task substantially easier. Prefer PowerShell 7 for Windows administration and native Windows applications.
 - Manage local Python installations with `uv python`, and upgrade `uv` itself with `winget upgrade --id astral-sh.uv`.
 ## Product taste
