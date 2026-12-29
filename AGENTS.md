@@ -103,7 +103,8 @@ The system I use to orchestrate agents across harnesses and personal machines, a
 - Web technologies: choose Svelte over React, it's cleaner.
 - JavaScript packages: choose pnpm over npm.
 - Python projects that needs packages or virtual envs: choose uv over pip.
-- Config files: choose TOML over YAML.
+- Config files: choose TOML over YAML, or JSON if it's the more compatible option for parseable data.
+- Avoid creating multiple parallel "sources of truth" that must be kept in sync by hand.
 - Unless it's the only option available, never use P-256 (ed25519) keys. They are being phased out in 2027 for serious undisclosed vulnerabilities. Prefer P-384 or ideally a hybrid or full ML-KEM.
 ## Skills
 - Unless specifically named in these instructions, all skills from the global skills folder `~/.agents/skills` are only invoked when I name them, never implicitly because the task *could* fit one. (This does not apply to built-in skills required by your harness).
