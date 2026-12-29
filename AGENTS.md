@@ -85,14 +85,12 @@ The system I use to orchestrate agents across harnesses and personal machines, a
   - This applies to how you take feedback, too. If my requested changes further push it toward an existing solution, don't avoid the work but remind me that the previously mentioned option is there.
 ## Visual design
 - All designs should have a dark mode.
-- Prefer slightly tinted backgrounds over boring neutral grays.
 - Visually check your designs and typography for readability, especially headings and titles. Keep headings from crowding or letters "sticking"; raise their line height and/or horizontal letter spacing up to 10% what you would otherwise.
 - Every animation, gradient, border, or visual flourish must communicate state, hierarchy, or a primary action; cut anything added only because a screen looked plain without it.
 - Separate content with whitespace, typographic scale, or subtle dividers rather than wrapping everything in bordered, rounded, or nested cards.
 - Reserve status badges and pills for exceptional or changing states (error, disconnected, syncing), not perpetual defaults (`ACTIVE`, `VERIFIED`, `SYSTEM READY`). Never animate or pulse a badge unless it reflects an active background process.
 - Banned fonts for new designs:
-  - Inter
-  - Geist, Geist Mono
+  - Geist Mono
   - Space Grotesk
   - Atkinson Hyperlegible
 ## Coding
