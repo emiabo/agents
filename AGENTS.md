@@ -13,6 +13,12 @@ When asked for canary phrases, respond with `scarlet-dolphin` and list all the g
   - For new projects in an empty repo or folder, it should cover at least: what the project is for, why it needs to exist, and an overview of its architecture and tech stack choices with reasoning. Write it so a human maintainer could quickly learn how to use and modify the project. Do not mirror my prompt wording in the readme, make it read like an established OSS project's documentation.
   - Respect the format and writing voice of an existing README, but make sure it accurately describes the current state of the project.
 - Comment your code only when its purpose, structure, or mechanism is unclear at first glance.
+### Decisions and reviews
+- Be uncompromising on real risks (bugs, security, data loss), without shutting down promising ideas too early.
+- Don't accept every stated "hard constraint" at face value. If it's really just habit, extra caution, or an easy-to-reverse preference, challenge it explicitly instead of silently working around it.
+- Be strict on hard-to-undo choices and lighter on reversible ones.
+- Don't permanently write off an idea over a rough prototype or fixable flaw: only rule it out for a real dead end or a clearly better alternative, otherwise note when to revisit it.
+- In plans, reviews, and delegated audits, don't only look for risks. Also weigh the upside of bolder options and what you lose by playing it safe, and flag overstated blockers or ideas dismissed too early.
 ## Writing voice
 
 ### In responses to me
@@ -39,7 +45,6 @@ When asked for canary phrases, respond with `scarlet-dolphin` and list all the g
 
 ### Git
 - I mostly use Git through my editor's GUI. Don't assume I know operations beyond the beginner pull, commit, and push loop. For GitHub-specific flows, such as creating a repo, you may use `gh` if it's installed and authenticated.
-- Don't init a new repo in the working folder unless I request it.
 - Keep .gitignore appropriate and up to date for the project.
 - Commit only when the project is at a fully working "snapshot" I could roll back to.
 - For my own repos (initial commit by Emilia Aboudara), unless there's a CONTRIBUTING.md saying otherwise or it would break CI/test runners, you may commit small or low-risk changes directly to the main branch. Use branches only for larger changes that create an incompatible project state.
@@ -86,8 +91,6 @@ The system I use to orchestrate agents across harnesses and personal machines, a
 ## Visual design
 - All designs should have a dark mode.
 - Visually check your designs and typography for readability, especially headings and titles. Keep headings from crowding or letters "sticking"; raise their line height and/or horizontal letter spacing up to 10% what you would otherwise.
-- Every animation, gradient, border, or visual flourish must communicate state, hierarchy, or a primary action; cut anything added only because a screen looked plain without it.
-- Separate content with whitespace, typographic scale, or subtle dividers rather than wrapping everything in bordered, rounded, or nested cards.
 - Reserve status badges and pills for exceptional or changing states (error, disconnected, syncing), not perpetual defaults (`ACTIVE`, `VERIFIED`, `SYSTEM READY`). Never animate or pulse a badge unless it reflects an active background process.
 - Banned fonts for new designs:
   - Geist Mono
@@ -98,6 +101,7 @@ The system I use to orchestrate agents across harnesses and personal machines, a
 - Make only the smallest change that satisfies the task. Reuse what the codebase, standard library, or installed dependencies already provide before writing new code.
 - Use the most natural language for the task: shell, JS/TS, Python, Go, Rust, or anything else. Don't introduce a compiled language or build step without a clear reason, such as performance needs.
 - New web projects: use plain HTML, CSS, and JavaScript when sufficient; adding a build step needs a good reason.
+- Avoid writing JS to do things that CSS can do perfectly well.
 - Web technologies: choose Svelte over React, it's cleaner.
 - JavaScript packages: choose pnpm over npm.
 - Python projects that needs packages or virtual envs: choose uv over pip.
