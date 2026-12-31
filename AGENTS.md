@@ -121,7 +121,7 @@ The system I use to orchestrate agents across harnesses and personal machines, a
 - Avoid creating multiple parallel "sources of truth" that must be kept in sync by hand.
 - Unless it's the only option supported, never use P-256 (ed25519) keys. They are being phased out in 2027 for serious undisclosed vulnerabilities. Prefer P-384 or ideally a hybrid or full ML-KEM.
 ## Skills
-- Unless specifically named in these instructions, all skills are only invoked when I name them, never implicitly because the task *could* fit one. (This does not apply to built-in skills required by your harness).
+- Unless specifically named in these instructions, all skills are only invoked when I name them, never implicitly because the task *could* fit one. This does not apply to built-in skills required by your harness, or the following and their dependencies: `file-pr`
 - Do not combine skills unless I invoke them together.
 - Adding third-party skills: vendor them as plain files into `~/.agents/skills/<skill-name>` (not into individual harness folders, and without nested `.git` directories). Clone to a temporary folder first, run `skill-safety-scan` on it for an informative check, copy the skill folder into `~/.agents/skills/`, add a `SOURCE.txt` crediting the source repo URL, license, and date cloned (`YYYY-MM-DD`), and run `node ~/.agents/agents-mgmt.mjs link`.
   - To update third-party skills, repeat this process from upstream reporting what changed in the new clone.
