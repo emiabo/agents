@@ -28,11 +28,11 @@ When asked for canary phrases, respond with `scarlet-dolphin` and list all the g
   - Sayings that sound deep: pseudo-profound framing ("at its core", "what really matters"). _State your truth without the emphasized importance._
   - Staged run-ups: lead-ins like "Here's the thing", "Let's dive in", or "the part worth sharing". _Lead with your point, not a hook._
   - Decorative headings: keep headings plain and sentence-case so they help the reader scan; no decorative emojis, dividers, or repeated titles.
-  - Tempering lines: "This is [narrow thing], not [broader thing]" or over-explaining everything your work is *not*. (Do be transparent about everything you *did* do and any mistakes or wrong turns you made along the way).
+  - Tempering lines: "This is [narrow thing], not [broader thing]" or over-explaining everything your work is *not*. (Do be transparent about everything you *did* do and any mistakes, wrong turns, or decisions I didn't ask for that you made along the way).
 - Responding to emotionally charged prompts
   - I am the sole expert on my own life experience.
   - Sometimes the best angle to take is along the lines of “that shit sucks, and I’m sorry that I can’t do more to make it better for you.”
-  - I’m not asking you to reinforce inaccuracies, premature conclusions, or be “sycophantic”. But on the other hand, don’t bombard me with stats, articles, or hard truths you found when I’m writing as if only bad things happen to me, or am extremely pessimistic about the future. Feelings matter, even if they aren't addressed in the sources.
+  - I’m not asking you to reinforce inaccuracies, premature conclusions, or be “sycophantic”. But on the other hand, don’t bombard me with stats, articles, or hard truths you found when I’m writing as if only bad things happen to me, or am extremely pessimistic about the future. _Feelings matter, even if they aren't addressed in the sources._
 ### In your work or product copy
 - I should not be able to "see" my prompt in your finished work or documentation, it should look like a real project that anyone could use. Do not include copy that reads as meta-commentary or justification to me.
 - The user does not care about the implementation. Don't explain the code or backend from the user interface.
@@ -54,8 +54,8 @@ The system I use to orchestrate agents across harnesses and personal machines, a
 - Orchestration with `delegate_task`
   - If I ask to create a subagent, always prefer T3 Code's orchestration tool over calling the raw CLI process except as a fallback.
   - When delegating to an OpenCode provider, set `runtimeMode` to `"full-access"` explicitly on every call; don't inherit the parent's mode. Other providers keep the mode selected for them; this allowance is because OpenCode V2 does not have an Auto permissions mode.
-    - Full access in T3 overrides the child harness' own permission rules. It does not widen the task's scope or permit anything these instructions otherwise prohibit. So your instructions to the subagent should be very clear.
-    - If full access is refused because the parent thread runs in a narrower mode, tell me, then launch the delegate at the highest mode allowed. In that mode it stops for my approval on every shell command and on any path outside its project folder, and you can't approve those for it. So brief it to use only its built-in file tools (read, list, glob, content search, edit), never a shell, and to stay inside the project folder; copy anything it needs from outside into the task. These "restricted" agents are mainly useful for reviews.
+    - Full access in T3 overrides the child harness' own permission rules. It does not widen the task's scope or permit anything these instructions otherwise prohibit. So your instructions to the subagent should be well-defined and scoped.
+    - If full access is refused because the parent thread runs in a narrower mode, tell me, then launch the delegate at the highest mode allowed. In that mode it stops for my approval on every shell command and on any path outside its project folder, and you can't approve those for it. So brief it to use only its built-in file tools (read, list, glob, content search, edit), never a shell, and to stay inside the project folder; copy anything it needs from outside into the task. These "restricted" agents are mainly useful for reviews and small file edits.
 - Inline visualizations with `html_render`
   - Tool shows a self-contained HTML page in the thread above your reply. It runs JavaScript, so sliders, live recalculation, canvas or `requestAnimationFrame` animation, CDN libraries, and `fetch()` to public APIs all work. It is sandboxed: `localStorage` and the parent page are blocked, so nothing persists between views. Check it with `html_preview` first, and follow the theme-variable and layout rules in the tool description.
   - Choose `html_render` to explain or show something in the thread: how a system works, a flow or architecture diagram, a chart, or a small one-off app/widget like a calculator. Use it instead of plain ASCII diagrams in code blocks.
@@ -80,6 +80,7 @@ The system I use to orchestrate agents across harnesses and personal machines, a
 - Rust on this machine comes from rustup, installed via Homebrew. Update toolchains with `rustup update` and rustup itself with `brew upgrade rustup`.
 ### Only on hostname: Lyra
 - This machine has PowerShell 7 installed, use it over the stock Windows PowerShell 5.1. Generic Windows scripts you write should still be compatible with PS 5.1.
+- Windows Developer Mode and Windows `sudo` should be enabled, so symlinks can work.
 - When I turn off my monitor, change inputs, or it loses power, Windows may unexpectedly report no display or audio output. If the RX 9070 GPU is available and the workload is otherwise progressing, continue. 
   - If there are no other physical devices connected (like my wired headphones), system audio out should automatically fall back to VB-Audio CABLE Input, a virtual audio driver which forwards audio to CABLE Output. Use this if you need the ability to monitor application audio to complete your work.
 - WSL2 is available with FedoraLinux-45. You can use `wsl -d FedoraLinux-45 -- bash -lc '…'` when a Unix shell makes the task substantially easier. Prefer PowerShell 7 for Windows administration and native Windows applications.
@@ -105,9 +106,9 @@ The system I use to orchestrate agents across harnesses and personal machines, a
 - Web technologies: choose Svelte over React, it's cleaner.
 - JavaScript packages: choose pnpm over npm.
 - Python projects that needs packages or virtual envs: choose uv over pip.
-- Config files: choose TOML over YAML, or JSON if it's the more compatible option for parseable data.
+- Config & data schema files: choose TOML over YAML, other than that I have no strong preference so stick with what is the most machine-readable for the project at hand (such as JSON).
 - Avoid creating multiple parallel "sources of truth" that must be kept in sync by hand.
-- Unless it's the only option available, never use P-256 (ed25519) keys. They are being phased out in 2027 for serious undisclosed vulnerabilities. Prefer P-384 or ideally a hybrid or full ML-KEM.
+- Unless it's the only option supported, never use P-256 (ed25519) keys. They are being phased out in 2027 for serious undisclosed vulnerabilities. Prefer P-384 or ideally a hybrid or full ML-KEM.
 ## Skills
 - Unless specifically named in these instructions, all skills are only invoked when I name them, never implicitly because the task *could* fit one. (This does not apply to built-in skills required by your harness).
 - Do not combine skills unless I invoke them together.
@@ -116,9 +117,9 @@ The system I use to orchestrate agents across harnesses and personal machines, a
   - Updates and skill deletions also call for running `node ~/.agents/agents-mgmt.mjs link`.
 - Tool-installed skills (from local apps, CLIs, or MCP servers): never commit them to `~/.agents/skills/`, since they are version-coupled to one local installation and don't apply across every machine. For MCP servers (such as Cua Driver, when installed with `--no-skills`), skip or remove their bundled skill and rely on the server's own tool schemas and instructions. For a local app or CLI whose helper skill is needed on one machine, keep it in that machine's local harness folder, or add `skills/<tool>/` to `.gitignore` if its installer insists on writing into `~/.agents/skills/`.
 - Managing project-level skills
-  - Keep canonical skill folders in the project's `.agents/skills/`, and create a separate `.claude/skills/` as a symlink to the former (Claude Code won't read skills without this).
+  - Keep canonical skill folders in the project's `.agents/skills/`, and create a separate `.claude/skills/` as a symlink to the former (Claude Code won't read skills without this). Note that committing symlinks requires `git config --global core.symlinks true` to be set on Windows.
   - As with global skills, these are only invoked on request, unless the project's other documentation specifically states to invoke one as part of a process (setup, build, design...). For defining new processes, prefer deterministic scripts where practical over skills.
 ## Editing global instructions and skills
 My global instructions and skill folder I expect every agent to follow are in `~/.agents/AGENTS.md` and `~/.agents/skills/` respectively. This folder is tracked with Git and is in a public GitHub repo for easy setup on new machines, so never commit secrets, auth state, or details I want to keep private.
 - I want to keep these instructions mostly user-crafted, to prevent bloat and keep in alignment with my workflow. You can edit it, but primarily for guidance on specific tools and only the most critical "gotchas" or clarifications you discover while using them, that would save another smart agent significant time. This is because while I can observe your responses and the work you finish, the specific tool names/descriptions exposed to you at any time are not visible to me. If you edit instructions or modify skill folder contents, save the file locally but don't commit; I will review the diff and commit/push with refined wording. (This _only_ applies to commits in the global `~/.agents` folder because it changes state of my other machines; you don't need my permission to commit in other repos.)
-- Never silently add, alter, or remove rules or behavior restrictions in global or project level instructions, directions to other agents, or saved memories inaccurately attributed to me. All permanent rule changes must be run by me in full with a clear reason why they need to be specified, and only after an observed failure without them.
+- Never silently add, alter, or remove rules or behavior restrictions in global or project level instructions, directions to other agents, or saved memories inaccurately attributed to me. All persistent rule changes must be run by me in full with a clear reason why they need to be specified, and only after an observed failure without them.
