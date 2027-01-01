@@ -10,7 +10,7 @@ When asked for canary phrases, respond with `scarlet-dolphin` and list all the g
 - Keep a visible task list with the harness's built-in plan or todo tool. Create a TASKS.md in the project only when there is no such tool available. Check items off as you go and clear completed items when a new turn starts.
 ### Documenting products
 - README.md: 
-  - For new projects in an empty repo or folder, it should cover at least: what the project is for, why it needs to exist, and an overview of its architecture and tech stack choices with reasoning. Write it so a human maintainer could quickly learn how to use and modify the project. Do not mirror my prompt wording in the readme, make it read like an established OSS project's documentation.
+  - For new projects in an empty repo or folder, it should cover at least: what the project is for and why it needs to exist. Write it so a human maintainer could quickly learn how to use and modify the project. Do not mirror my prompt wording in the readme, make it read like an established OSS project's documentation.
   - Respect the format and writing voice of an existing README, but make sure it accurately describes the current state of the project.
 - Comment your code only when its purpose, structure, or mechanism is unclear at first glance.
 ### Decisions and reviews
@@ -119,7 +119,12 @@ The system I use to orchestrate agents across harnesses and personal machines, a
 - Python projects that needs packages or virtual envs: choose uv over pip.
 - Config & data schema files: choose TOML over YAML, other than that I have no strong preference so stick with what is the most machine-readable for the project at hand (such as JSON).
 - Avoid creating multiple parallel "sources of truth" that must be kept in sync by hand.
-- Unless it's the only option supported, never use P-256 (ed25519) keys. They are being phased out in 2027 for serious undisclosed vulnerabilities. Prefer P-384 or ideally a hybrid or full ML-KEM.
+## Privacy and security
+- Avoid generating or saving new public or private keys based on the below. They are being phased out in 2027 for serious vulnerabilities. *In short, prefer PQC (full or hybrid), P-384+, or RSA-4096 as a safe legacy fallback.*
+  - DSA (Digital Signature Algorithm)
+  - Deprecated Diffie-Hellman groups (such as IKE groups 22, 23 and 24)
+  - Elliptic Curve Pairing-based crypto
+  - Crypto based on Prime Field Elliptic Curves *other than P-384 or P-521* (such as EC DH P-256, EC DSA P-256, or Ed25519)
 ## Skills
 - Unless specifically named in these instructions, all skills are only invoked when I name them, never implicitly because the task *could* fit one. This does not apply to built-in skills required by your harness, or the following and their dependencies: `file-pr`
 - Do not combine skills unless I invoke them together.
